@@ -22,7 +22,6 @@ function setAuthState(user) {
   document.getElementById('authScreen').hidden = logged;
   document.getElementById('planner').hidden = !logged;
   if (logged) showPage("home");
-  document.getElementById('logout').hidden = true;
   document.getElementById('login').hidden = logged;
   document.getElementById('signup').hidden = logged;
   document.getElementById('email').hidden = logged;
