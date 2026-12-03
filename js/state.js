@@ -3,6 +3,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_KEjgQ3srsoxMM-0MNEaRmQ_dMGARYBP";
 const LOCAL_KEY = "natacion_12_semanas_plan_v1";
 
 let supabaseClient = null;
+let persistTimer = null;
 let currentUser = null;
 let realtimeChannel = null;
 let ov = {};
@@ -86,21 +87,24 @@ async function pullCloud() {
   }
 }
 
-async function persist() {
+function persist() {
   localSave();
   if (!supabaseClient || !currentUser) {
     if (typeof st === 'function') st('Guardado en este dispositivo. Inicia sesión para sincronizar con la nube.');
     return;
   }
   if (typeof st === 'function') st('Guardando en la nube…');
-  const { error } = await supabaseClient.from('swim_plans').upsert({
-    user_id: currentUser.id,
-    plan: ov,
-    updated_at: new Date().toISOString()
-  }, { onConflict: 'user_id' });
-  if (typeof st === 'function') {
-    st(error ? 'Error al sincronizar. Tus cambios siguen guardados en este dispositivo.' : 'Guardado y sincronizado');
-  }
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(async () => {
+    const { error } = await supabaseClient.from('swim_plans').upsert({
+      user_id: currentUser.id,
+      plan: ov,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+    if (typeof st === 'function') {
+      st(error ? 'Error al sincronizar. Tus cambios siguen guardados en este dispositivo.' : 'Guardado y sincronizado');
+    }
+  }, 500);
 }
 
 function subscribeRealtime(onAuthChange) {
