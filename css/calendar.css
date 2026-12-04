@@ -103,3 +103,37 @@
   .cal-drawer{width:100vw;height:auto;max-height:88vh;top:auto;bottom:0;border-left:0;border-top:1px solid var(--bd);border-radius:22px 22px 0 0;transform:translateY(100%)}
   .cal-drawer.open{transform:translateY(0)}
 }
+/* ============ Fase 2B: formulario y lista ============ */
+.cal-list-item{padding:12px 0;border-top:1px solid var(--bd);cursor:pointer;transition:background .12s;border-radius:8px;padding-left:6px;padding-right:6px}
+.cal-list-item:hover{background:var(--bg)}
+.cal-list-title{font-size:13px;font-weight:650;color:var(--tx)}
+.cal-list-meta{font-size:10.5px;color:var(--mu);margin-top:3px}
+
+.cal-form{display:flex;flex-direction:column;gap:12px;padding:4px 20px 20px;overflow-y:auto}
+.cal-field{display:flex;flex-direction:column;gap:5px}
+.cal-field > span{font-size:11px;font-weight:750;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+.cal-field input,.cal-field select,.cal-field textarea{width:100%;font:inherit;font-size:13px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:9px 10px}
+.cal-field input:focus,.cal-field select:focus,.cal-field textarea:focus{outline:2px solid var(--ac);outline-offset:1px}
+.cal-field input:disabled{opacity:.7;cursor:not-allowed}
+
+.cal-block-row{display:grid;grid-template-columns:1fr 70px 1fr 32px;gap:6px;margin-bottom:6px;align-items:start}
+.cal-block-row .blk-name,.cal-block-row .blk-m,.cal-block-row .blk-desc{width:100%;font:inherit;font-size:12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 8px}
+.cal-block-row .blk-m{text-align:center}
+.cal-rm-block{border:1px solid var(--bd);background:var(--bg);color:var(--l);border-radius:8px;font:inherit;font-size:12px;cursor:pointer;padding:0;width:32px;height:33px}
+.cal-add-block{margin-top:4px;border:1px dashed var(--bd);background:transparent;color:var(--ac);font:inherit;font-size:12px;font-weight:700;padding:8px;border-radius:8px;cursor:pointer}
+.cal-add-block:hover{background:var(--bg)}
+
+.cal-form-actions{display:flex;gap:8px;margin-top:6px}
+.cal-form-actions button{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12px;font-weight:700;padding:10px;border-radius:9px;cursor:pointer}
+.cal-form-actions button.primary{background:var(--ac);color:#fff;border-color:var(--ac)}
+.cal-form-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+.cal-form-extra{margin-top:8px;padding-top:12px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
+.cal-form-extra button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12px;font-weight:700;padding:9px;border-radius:9px;cursor:pointer}
+.cal-form-extra button.danger{color:var(--l);border-color:color-mix(in srgb,var(--l) 40%,var(--bd))}
+.cal-form-extra button.danger:hover{background:color-mix(in srgb,var(--l) 8%,var(--bg))}
+
+@media(max-width:680px){
+  .cal-block-row{grid-template-columns:1fr 60px 32px}
+  .cal-block-row .blk-desc{grid-column:1 / -1}
+}
