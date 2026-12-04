@@ -30,16 +30,32 @@ function overrideDate(w,d){
 // Índice de overrides por fecha (YYYY-MM-DD)
 function buildOverridesIndex(){
   const idx = {};
-  if (typeof ov !== 'object' || !ov) return idx;
-  Object.keys(ov).forEach(key => {
-    const [w,d] = key.split('-').map(Number);
-    if (isNaN(w) || isNaN(d)) return;
-    const date = overrideDate(w,d);
-    const k = date.toISOString().slice(0,10);
-    if (!idx[k]) idx[k] = [];
-    const o = ov[key];
-    idx[k].push({ kind:'override', key, w, d, title:o.t || 'Sesión', blocks:o.p || [] });
-  });
+  // 1) Base: todas las sesiones de W (plan por defecto, 12 semanas × 3 días)
+  if (typeof W !== 'undefined' && Array.isArray(W)){
+    W.forEach((week, w) => {
+      week.forEach((s, d) => {
+        if (!s) return;
+        const date = overrideDate(w, d);
+        const k = date.toISOString().slice(0,10);
+        if (!idx[k]) idx[k] = [];
+        idx[k].push({ kind:'default', w, d, title: s[0], blocks: s[1] || [] });
+      });
+    });
+  }
+  // 2) Overrides del usuario: sustituyen al default en la misma fecha
+  if (typeof ov === 'object' && ov){
+    Object.keys(ov).forEach(key => {
+      const [w,d] = key.split('-').map(Number);
+      if (isNaN(w) || isNaN(d)) return;
+      const date = overrideDate(w,d);
+      const k = date.toISOString().slice(0,10);
+      if (!idx[k]) idx[k] = [];
+      // quitar el default que coincida con esta misma (w,d)
+      idx[k] = idx[k].filter(x => !(x.kind === 'default' && x.w === w && x.d === d));
+      const o = ov[key];
+      idx[k].push({ kind:'override', key, w, d, title: o.t || 'Sesión', blocks: o.p || [] });
+    });
+  }
   return idx;
 }
 
