@@ -156,12 +156,38 @@
       <!-- ============ CALENDARIO ============ -->
       <section class="page" id="calendarPage">
         <div class="page-intro">
-          <div><span class="section-kicker">PLANIFICACIÓN</span><h2>Calendario de natación</h2><p>Tu planificación actual de 12 semanas.</p></div>
-          <span class="page-pill">100 LIBRE · 100 MARIPOSA</span>
+          <div>
+            <span class="section-kicker">PLANIFICACIÓN</span>
+            <h2>Calendario de natación</h2>
+            <p>Tu planificación actual de 12 semanas.</p>
+          </div>
+          <button class="cal-today-btn" id="calTodayBtn" type="button">Hoy</button>
         </div>
-        <div class="leg"><b>Cómo leerlo:</b> «c/45s» = sales cada 45 s, y lo que te sobra del intervalo es el descanso. «@13.25» = tiempo objetivo por 25 m. Los ritmos de las semanas 1–4 son provisionales hasta el test de la primera sesión. Si fallas el ritmo en 2 repeticiones de USRPT, la serie termina. En los miércoles (lactato) los descansos van como «descanso» real: corto (25–45s) solo en series de 50 m submáximas; 2–3 min para 25 a tope; 8 min tras 75 y 15 min o más tras 100 a ritmo de carrera.</div>
+
+        <div class="cal-toolbar">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" id="calPrev" type="button" aria-label="Anterior">‹</button>
+            <span class="cal-title" id="calTitle">—</span>
+            <button class="cal-nav-btn" id="calNext" type="button" aria-label="Siguiente">›</button>
+          </div>
+          <div class="cal-view-toggle" role="group" aria-label="Vista">
+            <button class="cal-view-btn active" data-view="month" type="button">Mes</button>
+            <button class="cal-view-btn" data-view="week" type="button">Semana</button>
+          </div>
+        </div>
+
+        <div class="cal-legend" aria-hidden="true">
+          <span class="cal-legend-item"><span class="cal-dot cal-dot--test"></span>Test</span>
+          <span class="cal-legend-item"><span class="cal-dot cal-dot--intense"></span>Intenso</span>
+          <span class="cal-legend-item"><span class="cal-dot cal-dot--mid"></span>Medio</span>
+          <span class="cal-legend-item"><span class="cal-dot cal-dot--easy"></span>Suave</span>
+        </div>
+
         <div id="st" class="status-line">Cargando tu planificación…</div>
-        <div id="app"></div>
+
+        <div id="calGrid" class="cal-grid" aria-live="polite"></div>
+
+        <div class="cal-hint" id="calHint"></div>
       </section>
 
       <!-- ============ ENTRENAMIENTOS ============ -->

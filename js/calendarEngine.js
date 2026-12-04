@@ -1,160 +1,308 @@
-const start = new Date(2026, 10, 30);
-const fd = (w, d) => {
-  const x = new Date(start);
-  x.setDate(x.getDate() + w * 7 + d * 2);
+/* ============ Calendario — Fase 2A ============ */
+/* Render por meses/semanas. Lee overrides (legacy) + sessions (vacío).
+   No edita nada todavía. */
+
+const CAL_START = new Date(2026, 10, 30); // 30 nov 2026, lunes
+const DAY_MS = 86400000;
+
+// Normaliza a medianoche local
+const md = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const sameDay = (a,b) => md(a).getTime() === md(b).getTime();
+const fmtDayShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const fmtMonthYear = d => d.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+const fmtWeekday = d => d.toLocaleDateString('es-ES',{weekday:'long'});
+const fmtFull = d => d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+const WD = ['L','M','X','J','V','S','D'];
+const WD_FULL = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+
+const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const tot = s => (s && Array.isArray(s[1])) ? s[1].reduce((a,i)=>a+(+i[2]||0),0) : 0;
+
+// Fecha "virtual" de un override legacy: semana w, día d (0=lun,1=mié,2=vie)
+function overrideDate(w,d){
+  const x = new Date(CAL_START);
+  x.setDate(x.getDate() + w*7 + d*2);
+  return md(x);
+}
+
+// Índice de overrides por fecha (YYYY-MM-DD)
+function buildOverridesIndex(){
+  const idx = {};
+  if (typeof ov !== 'object' || !ov) return idx;
+  Object.keys(ov).forEach(key => {
+    const [w,d] = key.split('-').map(Number);
+    if (isNaN(w) || isNaN(d)) return;
+    const date = overrideDate(w,d);
+    const k = date.toISOString().slice(0,10);
+    if (!idx[k]) idx[k] = [];
+    const o = ov[key];
+    idx[k].push({ kind:'override', key, w, d, title:o.t || 'Sesión', blocks:o.p || [] });
+  });
+  return idx;
+}
+
+// Índice de sessions nuevas por fecha
+function buildSessionsIndex(){
+  const idx = {};
+  if (!Array.isArray(sessions)) return idx;
+  sessions.forEach(s => {
+    if (!s || !s.date) return;
+    const k = String(s.date).slice(0,10);
+    if (!idx[k]) idx[k] = [];
+    idx[k].push(Object.assign({ kind:'session' }, s));
+  });
+  return idx;
+}
+
+// Clasifica una sesión en intensidad (monocromo turquesa)
+function intensityOf(s){
+  const t = (s.title || '').toLowerCase();
+  if (t.includes('test') || t.includes('competici') || t.includes('activación')) return 'is-test';
+  if (t.includes('usrpt') || t.includes('sprint') || t.includes('mariposa')) return 'is-intense';
+  if (t.includes('lactato') || t.includes('tolerancia') || t.includes('resistida')) return 'is-mid';
+  return 'is-easy';
+}
+
+// Estado
+let calCursor = md(new Date());  // fecha visible (día 1 del mes o lunes de la semana)
+let calView = 'month';           // 'month' | 'week'
+let calSelected = null;          // { date: 'YYYY-MM-DD', sessionIdx: n } o null
+
+const $ = id => document.getElementById(id);
+
+function setCalTitle(text){ const el=$('calTitle'); if (el) el.textContent = text; }
+
+function startOfWeek(d){
+  const x = md(d);
+  const dow = (x.getDay() + 6) % 7; // lunes=0
+  x.setDate(x.getDate() - dow);
   return x;
-};
-const fmt = x => x.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-const tot = s => s[1].reduce((a, i) => a + i[2], 0);
-const now = new Date();
-now.setHours(0, 0, 0, 0);
+}
+function startOfMonth(d){ const x = md(d); x.setDate(1); return x; }
+function endOfMonth(d){ const x = startOfMonth(d); x.setMonth(x.getMonth()+1); x.setDate(0); return x; }
 
-let sel = null;
-let editing = null;
+function renderCalendar(){
+  const grid = $('calGrid');
+  if (!grid) return;
+  const ovIdx = buildOverridesIndex();
+  const seIdx = buildSessionsIndex();
+  const today = md(new Date());
 
-const dn = ["Lunes", "Miércoles", "Viernes"];
-const ds = ["L", "X", "V"];
-const cls = ["u", "l", "v"];
-const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  grid.className = 'cal-grid' + (calView === 'week' ? ' is-week' : '');
+  grid.innerHTML = '';
 
-const S = (w, d) => {
-  const o = ov[w + '-' + d];
-  return o ? [o.t, o.p] : W[w][d];
-};
+  // Cabecera días de la semana
+  WD.forEach((w,i) => {
+    const h = document.createElement('div');
+    h.className = 'cal-weekday';
+    h.textContent = w;
+    grid.appendChild(h);
+  });
 
-const st = t => {
-  const e = document.getElementById('st');
-  if (e) e.textContent = t;
-};
+  let days = [];
+  if (calView === 'month'){
+    const first = startOfMonth(calCursor);
+    const last = endOfMonth(calCursor);
+    const gridStart = startOfWeek(first);
+    const gridEnd = new Date(last);
+    // completar hasta domingo
+    const dowEnd = (gridEnd.getDay()+6)%7;
+    gridEnd.setDate(gridEnd.getDate() + (6-dowEnd));
+    for (let d = new Date(gridStart); d <= gridEnd; d.setDate(d.getDate()+1)){
+      days.push(md(d));
+    }
+    setCalTitle(fmtMonthYear(calCursor));
+  } else {
+    const ws = startOfWeek(calCursor);
+    for (let i=0;i<7;i++){
+      const d = new Date(ws); d.setDate(d.getDate()+i);
+      days.push(md(d));
+    }
+    const we = days[6];
+    setCalTitle(fmtDayShort(days[0]) + ' – ' + fmtDayShort(we) + ' ' + we.getFullYear());
+  }
 
-function addEdit(det, wi, di, s) {
-  const k = wi + '-' + di;
-  if (editing !== k) {
-    const b = document.createElement('button');
-    b.className = 'eb';
-    b.textContent = 'Editar este entrenamiento';
-    b.onclick = () => { editing = k; render(); };
-    det.appendChild(b);
+  const monthRef = startOfMonth(calCursor).getMonth();
+
+  days.forEach(d => {
+    const k = d.toISOString().slice(0,10);
+    const items = [].concat(ovIdx[k]||[], seIdx[k]||[]);
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cal-cell';
+    if (calView === 'month' && d.getMonth() !== monthRef) cell.classList.add('is-out');
+    if (+d < +today) cell.classList.add('is-past');
+    if (sameDay(d, today)) cell.classList.add('is-today');
+    if (items.length) cell.classList.add('has-sessions');
+
+    const num = d.getDate();
+    const numHtml = `<div class="cal-daynum"><span class="cal-num">${num}</span></div>`;
+
+    if (calView === 'month'){
+      let pills = '';
+      const max = 3;
+      items.slice(0,max).forEach((s, i) => {
+        const cls = 'cal-pill ' + intensityOf(s);
+        const m = tot(s.blocks ? [s.title, s.blocks] : null) || (s.blocks||[]).reduce((a,b)=>a+(+b[2]||0),0);
+        pills += `<span class="${cls}"><span class="cal-pill-title">${esc(s.title)}</span><span class="cal-pill-meta">${m} m</span></span>`;
+      });
+      if (items.length > max) pills += `<span class="cal-more">+${items.length-max} más</span>`;
+      cell.innerHTML = numHtml + pills;
+    } else {
+      // vista semana: una pill por sesión
+      let pills = '';
+      items.forEach(s => {
+        const cls = 'cal-pill ' + intensityOf(s);
+        const m = (s.blocks||[]).reduce((a,b)=>a+(+b[2]||0),0);
+        pills += `<span class="${cls}"><span class="cal-pill-title">${esc(s.title)}</span><span class="cal-pill-meta">${m} m</span></span>`;
+      });
+      cell.innerHTML = numHtml + (pills || '<span class="cal-pill-meta">Sin sesiones</span>');
+    }
+
+    cell.addEventListener('click', () => openDay(d, items));
+    grid.appendChild(cell);
+  });
+
+  // Hint inferior
+  const hint = $('calHint');
+  if (hint){
+    if (days.length && !Object.keys(ovIdx).length && !Object.keys(seIdx).length){
+      hint.textContent = 'No hay sesiones en este periodo. Cuando crees sesiones aparecerán aquí.';
+    } else {
+      hint.textContent = 'Clic en un día para ver el detalle. Clic en una sesión para abrirla.';
+    }
+  }
+}
+
+function openDay(date, items){
+  if (!items || !items.length){
+    // día vacío: feedback simple
+    const hint = $('calHint');
+    if (hint) hint.textContent = 'Día sin sesiones: ' + fmtFull(date) + '. La creación de sesiones llega en la Fase 2B.';
     return;
   }
-  det.innerHTML = '';
-  const ti = document.createElement('input');
-  ti.className = 'in';
-  ti.value = s[0];
-  det.appendChild(ti);
+  // abrir drawer con la primera sesión (o lista si hay varias)
+  openDrawer(date, items);
+}
 
-  const list = document.createElement('div');
-  det.appendChild(list);
+function openDrawer(date, items){
+  closeDrawer();
+  const backdrop = document.createElement('div');
+  backdrop.className = 'cal-backdrop';
+  backdrop.addEventListener('click', closeDrawer);
 
-  const row = it => {
-    const r = document.createElement('div');
-    r.className = 'er';
-    const q = document.createElement('div');
-    q.className = 'q';
-    const l = document.createElement('input');
-    l.className = 'in l';
-    l.value = it[0];
-    const m = document.createElement('input');
-    m.className = 'in m';
-    m.type = 'number';
-    m.placeholder = 'm';
-    m.value = it[2];
-    q.append(l, m);
-    const d = document.createElement('textarea');
-    d.className = 'in d';
-    d.rows = 2;
-    d.value = it[1];
-    const x = document.createElement('button');
-    x.className = 'eb';
-    x.textContent = 'Quitar bloque';
-    x.onclick = () => r.remove();
-    r.append(q, d, x);
-    list.appendChild(r);
-  };
+  const drawer = document.createElement('aside');
+  drawer.className = 'cal-drawer';
+  drawer.setAttribute('role','dialog');
+  drawer.setAttribute('aria-modal','true');
 
-  s[1].forEach(row);
+  const first = items[0];
+  const blocks = (first.blocks||[]);
+  const totalM = blocks.reduce((a,b)=>a+(+b[2]||0),0);
 
-  const btn = (t, c, f) => {
-    const b = document.createElement('button');
-    b.className = 'eb ' + c;
-    b.textContent = t;
-    b.onclick = f;
-    det.appendChild(b);
-  };
+  let html = `
+    <div class="cal-drawer-head">
+      <div>
+        <div class="cal-drawer-date">${esc(fmtFull(date))}</div>
+        <h3 class="cal-drawer-title">${esc(first.title)}</h3>
+        <div class="cal-drawer-meta"><span>${totalM} m</span><span>·</span><span>${esc(intensityLabel(first))}</span></div>
+      </div>
+      <button class="cal-drawer-close" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cal-drawer-body">
+  `;
 
-  btn('Añadir bloque', '', () => row(['Principal', '', 0]));
-  btn('Guardar', 'pr', () => {
-    ov[k] = {
-      t: ti.value.trim() || s[0],
-      p: [...list.children].map(r => [
-        r.querySelector('.l').value,
-        r.querySelector('.d').value,
-        +r.querySelector('.m').value || 0
-      ])
-    };
-    editing = null;
-    persist();
-    render();
+  blocks.forEach(b => {
+    html += `<div class="cal-block"><b>${esc(b[0])}<span class="cal-block-m">${b[2]||0} m</span></b><p>${esc(b[1]||'')}</p></div>`;
   });
-  btn('Cancelar', '', () => { editing = null; render(); });
-  if (ov[k]) {
-    btn('Restaurar original', '', () => {
-      delete ov[k];
-      editing = null;
-      persist();
-      render();
-    });
+
+  if (items.length > 1){
+    html += `<div class="cal-note"><strong>Más sesiones ese día:</strong> ${items.slice(1).map(x=>esc(x.title)).join(' · ')}</div>`;
   }
+
+  const why = (typeof WHY !== 'undefined' && WHY[first.w] && first.d !== undefined) ? WHY[Math.floor(first.w/4)] : null;
+  if (why){
+    html += `<div class="cal-note"><strong>Por qué:</strong> ${esc(why[0])}</div>`;
+  }
+  if (typeof REG !== 'undefined' && first.d !== undefined && REG[first.d]){
+    html += `<div class="cal-note"><strong>Registra:</strong> ${esc(REG[first.d])}</div>`;
+  }
+
+  html += `
+    </div>
+    <div class="cal-drawer-actions">
+      <button type="button" disabled>Editar (2B)</button>
+      <button type="button" disabled>Duplicar (2B)</button>
+    </div>
+  `;
+
+  drawer.innerHTML = html;
+  drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
+
+  document.body.appendChild(backdrop);
+  document.body.appendChild(drawer);
+  requestAnimationFrame(() => { backdrop.classList.add('open'); drawer.classList.add('open'); });
+  document.addEventListener('keydown', onDrawerKey);
 }
 
-function render() {
-  const app = document.getElementById("app");
-  if (!app) return;
-  app.innerHTML = "";
-  W.forEach((wk, wi) => {
-    const box = document.createElement("div");
-    box.className = "wk";
-    box.id = "w" + wi;
-    const sum = wk.reduce((a, s, i) => a + tot(S(wi, i)), 0);
-    box.innerHTML = `<div class="wh"><span>Semana ${wi + 1} · ${PH[wi] || 'Plan'}</span><span>${sum} m</span></div>`;
-    const row = document.createElement("div");
-    row.className = "row";
-    wk.forEach((s0, di) => {
-      const s = S(wi, di);
-      const dt = fd(wi, di), b = document.createElement("button");
-      b.className = "c " + cls[di] + (sel && sel[0] == wi && sel[1] == di ? " sel" : "") + (+dt == +now ? " today" : "");
-      b.innerHTML = `<div class="d">${ds[di]} ${fmt(dt)}</div><div class="t">${esc(s[0])}</div><div class="m">${tot(s)} m</div>`;
-      b.onclick = () => {
-        sel = (sel && sel[0] == wi && sel[1] == di) ? null : [wi, di];
-        render();
-      };
-      row.appendChild(b);
-    });
-    box.appendChild(row);
-    if (sel && sel[0] == wi) {
-      const s = S(wi, sel[1]), dt = fd(wi, sel[1]), det = document.createElement("div");
-      det.className = "det";
-      det.innerHTML = `<h2>${dn[sel[1]]} ${fmt(dt)} · ${esc(s[0])}</h2><div class="tot">Total: ${tot(s)} m</div>` +
-        s[1].map(i => `<div class="it"><b>${esc(i[0])} · ${i[2]} m</b>${esc(i[1])}</div>`).join("") +
-        `<div class="nt"><span>Por qué:</span> ${WHY[Math.floor(wi / 4)] ? WHY[Math.floor(wi / 4)][sel[1]] : 'Entrenamiento clave de natación.'}</div><div class="nt"><span>Registra:</span> ${REG[sel[1]] || 'Tiempos y sensaciones.'}</div>`;
-      addEdit(det, wi, sel[1], s);
-      box.appendChild(det);
-    }
-    app.appendChild(box);
-  });
+function intensityLabel(s){
+  const cls = intensityOf(s);
+  if (cls === 'is-test') return 'Test / competición';
+  if (cls === 'is-intense') return 'Intenso';
+  if (cls === 'is-mid') return 'Medio';
+  return 'Suave';
 }
 
-function initCalendar() {
-  let f = [0, 0];
-  outer: for (let w = 0; w < W.length; w++) {
-    for (let d = 0; d < 3; d++) {
-      if (+fd(w, d) >= +now) {
-        f = [w, d];
-        break outer;
-      }
-    }
-  }
-  if (+now > +fd(W.length - 1, 2)) f = [W.length - 1, 2];
-  sel = f;
-  render();
+function closeDrawer(){
+  const b = document.querySelector('.cal-backdrop');
+  const d = document.querySelector('.cal-drawer');
+  if (b){ b.classList.remove('open'); setTimeout(()=>b.remove(), 200); }
+  if (d){ d.classList.remove('open'); setTimeout(()=>d.remove(), 220); }
+  document.removeEventListener('keydown', onDrawerKey);
 }
+
+function onDrawerKey(e){ if (e.key === 'Escape') closeDrawer(); }
+
+function stepCalendar(dir){
+  if (calView === 'month'){
+    const x = new Date(calCursor);
+    x.setMonth(x.getMonth() + dir);
+    calCursor = x;
+  } else {
+    const x = new Date(calCursor);
+    x.setDate(x.getDate() + dir*7);
+    calCursor = x;
+  }
+  renderCalendar();
+}
+
+function goToday(){
+  calCursor = md(new Date());
+  renderCalendar();
+}
+
+function setView(v){
+  calView = v === 'week' ? 'week' : 'month';
+  document.querySelectorAll('.cal-view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === calView));
+  renderCalendar();
+}
+
+function initCalendar(){
+  const prev = $('calPrev'), next = $('calNext'), today = $('calTodayBtn');
+  if (prev) prev.addEventListener('click', () => stepCalendar(-1));
+  if (next) next.addEventListener('click', () => stepCalendar(1));
+  if (today) today.addEventListener('click', goToday);
+  document.querySelectorAll('.cal-view-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+  // arranca en el mes de hoy
+  calCursor = md(new Date());
+  renderCalendar();
+}
+
+// Alias por compatibilidad: si algo llama a render() (pullCloud, addEdit), redirigimos
+function render(){ renderCalendar(); }
+
+// Mantener addEdit por si algo lo llama (Fase 2B lo usará)
+function addEdit(){ /* noop en 2A */ }
