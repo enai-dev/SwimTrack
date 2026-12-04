@@ -3,18 +3,42 @@ const SUPABASE_ANON_KEY = "sb_publishable_KEjgQ3srsoxMM-0MNEaRmQ_dMGARYBP";
 const LOCAL_KEY = "natacion_12_semanas_plan_v1";
 
 let supabaseClient = null;
-let persistTimer = null;
 let currentUser = null;
 let realtimeChannel = null;
 let ov = {};
+let sessions = [];
+let persistTimer = null;
 
 function configured() {
   return SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PEGA_AQUI") && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("PEGA_AQUI");
 }
 
+/* ---------- Serialización del plan ---------- */
+// Formato nuevo: { overrides: {...}, sessions: [...] }
+// Formato viejo (legacy): objeto plano { "0-0": {...}, ... }
+function packPlan() {
+  return { overrides: ov, sessions };
+}
+
+function unpackPlan(plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    return { overrides: {}, sessions: [] };
+  }
+  // Legacy: si no tiene 'overrides' ni 'sessions', es el formato viejo (objeto plano de overrides)
+  const hasNewShape = ('overrides' in plan) || ('sessions' in plan);
+  if (!hasNewShape) {
+    return { overrides: plan, sessions: [] };
+  }
+  return {
+    overrides: (plan.overrides && typeof plan.overrides === 'object' && !Array.isArray(plan.overrides)) ? plan.overrides : {},
+    sessions: Array.isArray(plan.sessions) ? plan.sessions : []
+  };
+}
+
+/* ---------- Persistencia local ---------- */
 function localSave() {
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(ov));
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(packPlan()));
   } catch (e) {
     if (typeof st === 'function') st('No se pudo guardar en este dispositivo');
   }
@@ -23,12 +47,18 @@ function localSave() {
 function localLoad() {
   try {
     const raw = localStorage.getItem(LOCAL_KEY);
-    if (raw) ov = JSON.parse(raw) || {};
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const { overrides, sessions: s } = unpackPlan(parsed);
+    ov = overrides;
+    sessions = s;
   } catch (e) {
     ov = {};
+    sessions = [];
   }
 }
 
+/* ---------- Auth + sync ---------- */
 async function initSupabaseAuth(onAuthChange) {
   localLoad();
   if (!configured() || !window.supabase) {
@@ -78,7 +108,9 @@ async function pullCloud() {
     return;
   }
   if (data && data.plan && typeof data.plan === 'object') {
-    ov = data.plan;
+    const { overrides, sessions: s } = unpackPlan(data.plan);
+    ov = overrides;
+    sessions = s;
     localSave();
     if (typeof render === 'function') render();
     if (typeof st === 'function') st('Planificación sincronizada con la nube');
@@ -87,7 +119,7 @@ async function pullCloud() {
   }
 }
 
-function persist() {
+async function persist() {
   localSave();
   if (!supabaseClient || !currentUser) {
     if (typeof st === 'function') st('Guardado en este dispositivo. Inicia sesión para sincronizar con la nube.');
@@ -98,7 +130,7 @@ function persist() {
   persistTimer = setTimeout(async () => {
     const { error } = await supabaseClient.from('swim_plans').upsert({
       user_id: currentUser.id,
-      plan: ov,
+      plan: packPlan(),
       updated_at: new Date().toISOString()
     }, { onConflict: 'user_id' });
     if (typeof st === 'function') {
@@ -111,17 +143,19 @@ function subscribeRealtime(onAuthChange) {
   if (!supabaseClient || !currentUser) return;
   if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
   realtimeChannel = supabaseClient.channel('swim-plan-' + currentUser.id).on('postgres_changes', {
-    event: 'UPDATE',
+    event: '*',
     schema: 'public',
     table: 'swim_plans',
     filter: 'user_id=eq.' + currentUser.id
   }, payload => {
-    if (payload.new && payload.new.plan) {
-      ov = payload.new.plan;
-      localSave();
-      if (typeof render === 'function') render();
-      if (typeof st === 'function') st('Cambios recibidos desde otro dispositivo');
-    }
+    const incoming = payload.new && payload.new.plan;
+    if (!incoming) return;
+    const { overrides, sessions: s } = unpackPlan(incoming);
+    ov = overrides;
+    sessions = s;
+    localSave();
+    if (typeof render === 'function') render();
+    if (typeof st === 'function') st('Cambios recibidos desde otro dispositivo');
   }).subscribe();
 }
 
