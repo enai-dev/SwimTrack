@@ -6,11 +6,19 @@ const CAL_START = new Date(2026, 10, 30); // lunes 30 nov 2026
 const DAY_MS = 86400000;
 
 const md = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+// Formatea en LOCAL, no en UTC (evita el desfase de un día)
+const isoDate = d => {
+  const x = md(d);
+  const y = x.getFullYear();
+  const m = String(x.getMonth() + 1).padStart(2, '0');
+  const day = String(x.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
 const sameDay = (a,b) => md(a).getTime() === md(b).getTime();
 const fmtDayShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
 const fmtMonthYear = d => d.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
 const fmtFull = d => d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
-const isoDate = d => md(d).toISOString().slice(0,10);
+
 
 const WD = ['L','M','X','J','V','S','D'];
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
