@@ -1,20 +1,276 @@
-.auth-screen{min-height:calc(100vh - 54px);display:grid;place-items:center;padding:24px 0}
-.auth-panel{width:100%;max-width:440px;background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:26px;box-shadow:0 18px 55px rgba(15,35,50,.10)}
-.brand{display:flex;align-items:center;gap:11px;margin-bottom:28px}
-.brand-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--ac);color:white;font-size:23px;font-weight:800}
-.brand-name{font-size:14px;font-weight:800;letter-spacing:.13em}
-.brand-caption{font-size:11px;color:var(--mu)}
-.auth-kicker{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--ac);margin:0 0 8px}
-.auth-panel h1{font-size:27px;line-height:1.15;letter-spacing:-.7px;margin:0 0 9px}
-.auth-intro{font-size:13px;color:var(--mu);margin:0 0 24px}
-.auth-fields{display:grid;gap:13px}
-.auth-field label{display:block;font-size:12px;font-weight:650;margin-bottom:6px}
-.auth-field input{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:12px}
-.auth-field input:focus{outline:2px solid var(--ac);outline-offset:1px}
-.authactions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
-.authactions .eb{margin:0;padding:11px 12px;border-radius:10px;font-size:13px}
-.authactions .pr{font-weight:700}
-.authmsg{font-size:12px;color:var(--mu);margin-top:15px;min-height:18px}
-.auth-foot{border-top:1px solid var(--bd);padding-top:15px;margin-top:22px;font-size:11px;color:var(--mu);text-align:center}
-#planner[hidden],#authScreen[hidden]{display:none!important}
-@media(max-width:420px){.auth-panel{padding:22px 18px}.auth-panel h1{font-size:24px}.authactions{grid-template-columns:1fr}}
+/* ================================================================
+   SWIMTRACK — Auth · Layer 5
+   Login screen with premium glass card and ambient gradient.
+   ================================================================ */
+
+.auth-screen {
+  min-height: calc(100vh - 54px);
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ambient gradient blobs de fondo */
+.auth-screen::before,
+.auth-screen::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-screen::before {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(8, 145, 178, 0.18) 0%, transparent 70%);
+  top: -150px;
+  left: -100px;
+}
+
+.auth-screen::after {
+  width: 450px;
+  height: 450px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+  bottom: -150px;
+  right: -100px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 460px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-2xl);
+  padding: 36px;
+  box-shadow: var(--sh-xl), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  position: relative;
+  z-index: 1;
+  backdrop-filter: blur(20px);
+  animation: authIn 0.5s var(--ease-out);
+}
+
+@keyframes authIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============ Brand ============ */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.brand-mark {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--ac-gradient);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 900;
+  box-shadow: 0 8px 24px rgba(8, 145, 178, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--tx);
+}
+
+.brand-caption {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* ============ Text ============ */
+.auth-kicker {
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ac);
+  margin: 0 0 10px;
+}
+
+.auth-panel h1 {
+  font-size: 30px;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 0 0 12px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.auth-intro {
+  font-size: var(--fs-base);
+  color: var(--mu);
+  margin: 0 0 28px;
+  line-height: 1.6;
+}
+
+/* ============ Fields ============ */
+.auth-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-field label {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--tx-secondary);
+  letter-spacing: 0.02em;
+}
+
+.auth-field input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-md);
+  background: var(--bg);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  padding: 13px 14px;
+  transition: all var(--dur-fast) ease;
+}
+
+.auth-field input::placeholder {
+  color: var(--mu-soft);
+}
+
+.auth-field input:hover {
+  border-color: var(--bd-strong);
+}
+
+.auth-field input:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 4px var(--ac-soft);
+  background: var(--card);
+}
+
+/* ============ Actions ============ */
+.authactions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.authactions .eb {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--tx);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.authactions .eb:hover {
+  background: var(--card);
+  border-color: var(--ac);
+  color: var(--ac);
+  transform: translateY(-1px);
+}
+
+.authactions .eb.pr {
+  background: var(--ac);
+  color: #fff;
+  border-color: var(--ac);
+  box-shadow: var(--sh-glow);
+  font-weight: 800;
+}
+
+.authactions .eb.pr:hover {
+  background: var(--ac-hover);
+  border-color: var(--ac-hover);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(8, 145, 178, 0.3);
+}
+
+/* ============ Messages ============ */
+.authmsg {
+  font-size: var(--fs-sm);
+  color: var(--mu);
+  margin-top: 18px;
+  min-height: 20px;
+  line-height: 1.5;
+  padding: 0 2px;
+}
+
+.auth-foot {
+  border-top: 1px solid var(--bd);
+  padding-top: 18px;
+  margin-top: 26px;
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ============ Utility ============ */
+#planner[hidden],
+#authScreen[hidden] {
+  display: none !important;
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 680px) {
+  .auth-screen {
+    padding: 16px 0;
+    min-height: calc(100vh - 32px);
+  }
+
+  .auth-panel {
+    padding: 28px 22px;
+    border-radius: var(--r-xl);
+  }
+
+  .auth-panel h1 {
+    font-size: 24px;
+  }
+
+  .auth-intro {
+    font-size: 12.5px;
+    margin-bottom: 24px;
+  }
+
+  .brand {
+    margin-bottom: 26px;
+  }
+
+  .brand-mark {
+    width: 46px;
+    height: 46px;
+    font-size: 22px;
+    border-radius: 14px;
+  }
+
+  .authactions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,53 +1,226 @@
-:root{
-  --bg:#f6f7f9;
-  --card:#fff;
-  --tx:#14202b;
-  --mu:#5d6b78;
-  --bd:#dde3e9;
-  --ac:#0a7ea4;
-  --u:#0a7ea4;
-  --l:#c2410c;
-  --v:#6d28d9;
-  --navy:#102a43;
-  --navy-2:#173d59;
-  --cyan:#12b8c8;
-  --cyan-soft:#e0f7f8;
-  --purple:#8b5cf6;
-  --purple-soft:#f0eaff;
-  --orange:#f59e0b;
-  --orange-soft:#fff3dd;
-  --green:#16a67a;
-  --green-soft:#def7ed;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+/* ================================================================
+   SWIMTRACK — Design System · Layer 1
+   Typography, color, radii, shadows, motion.
+   Compatible con los nombres legacy (--u, --l, --v, --navy, etc.)
+   ================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+:root {
+  /* ---------- Typography ---------- */
+  --font-sans: 'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Fluid type scale */
+  --fs-micro: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fs-3xl: 32px;
+  --fs-display: clamp(32px, 4vw, 44px);
+
+  /* ---------- Light palette ---------- */
+  --bg: #f6f7f9;
+  --bg-elevated: #ffffff;
+  --card: #ffffff;
+  --card-hover: #fafbfc;
+  --tx: #0a0a0a;
+  --tx-secondary: #374151;
+  --mu: #6b7280;
+  --mu-soft: #9ca3af;
+  --bd: rgba(10, 10, 10, 0.08);
+  --bd-strong: rgba(10, 10, 10, 0.14);
+
+  /* ---------- Accent (turquesa refinado) ---------- */
+  --ac: #0891b2;
+  --ac-hover: #0e7490;
+  --ac-soft: rgba(8, 145, 178, 0.08);
+  --ac-softer: rgba(8, 145, 178, 0.04);
+  --ac-gradient: linear-gradient(135deg, #0891b2 0%, #0ea5e9 100%);
+
+  /* ---------- Legacy (compatibilidad con CSS existente) ---------- */
+  --u: #0891b2;
+  --l: #ea580c;
+  --v: #7c3aed;
+  --navy: #0f172a;
+  --navy-2: #1e293b;
+  --cyan: #06b6d4;
+  --cyan-soft: #ecfeff;
+  --purple: #8b5cf6;
+  --purple-soft: #f5f3ff;
+  --orange: #f59e0b;
+  --orange-soft: #fffbeb;
+  --green: #10b981;
+  --green-soft: #ecfdf5;
+
+  /* ---------- Radii ---------- */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 24px;
+  --r-full: 9999px;
+
+  /* ---------- Shadows (multicapa) ---------- */
+  --sh-xs: 0 1px 2px rgba(10, 10, 10, 0.04);
+  --sh-sm: 0 1px 3px rgba(10, 10, 10, 0.06), 0 1px 2px rgba(10, 10, 10, 0.04);
+  --sh-md: 0 4px 6px -1px rgba(10, 10, 10, 0.06), 0 2px 4px -1px rgba(10, 10, 10, 0.04);
+  --sh-lg: 0 10px 15px -3px rgba(10, 10, 10, 0.08), 0 4px 6px -2px rgba(10, 10, 10, 0.04);
+  --sh-xl: 0 20px 25px -5px rgba(10, 10, 10, 0.08), 0 8px 10px -6px rgba(10, 10, 10, 0.04);
+  --sh-glow: 0 0 0 1px rgba(8, 145, 178, 0.15), 0 4px 12px rgba(8, 145, 178, 0.18);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e141a;
-    --card:#18212a;
-    --tx:#e8eef3;
-    --mu:#97a6b3;
-    --bd:#2a3743;
-    --ac:#38bdf8;
-    --u:#38bdf8;
-    --l:#fb923c;
-    --v:#a78bfa;
+
+/* ---------- Dark mode (real, con jerarquía) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0a0a;
+    --bg-elevated: #161616;
+    --card: #161616;
+    --card-hover: #1c1c1c;
+    --tx: #f5f5f5;
+    --tx-secondary: #d4d4d4;
+    --mu: #8b8b8b;
+    --mu-soft: #5a5a5a;
+    --bd: rgba(255, 255, 255, 0.08);
+    --bd-strong: rgba(255, 255, 255, 0.14);
+
+    --ac: #22d3ee;
+    --ac-hover: #67e8f9;
+    --ac-soft: rgba(34, 211, 238, 0.12);
+    --ac-softer: rgba(34, 211, 238, 0.06);
+    --ac-gradient: linear-gradient(135deg, #22d3ee 0%, #0ea5e9 100%);
+
+    --u: #22d3ee;
+    --l: #fb923c;
+    --v: #a78bfa;
+    --cyan-soft: rgba(34, 211, 238, 0.10);
+    --purple-soft: rgba(167, 139, 250, 0.10);
+    --orange-soft: rgba(251, 146, 60, 0.10);
+    --green-soft: rgba(52, 211, 153, 0.10);
+
+    --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --sh-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --sh-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+    --sh-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+    --sh-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    --sh-glow: 0 0 0 1px rgba(34, 211, 238, 0.2), 0 4px 12px rgba(34, 211, 238, 0.25);
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0e141a;
-  --card:#18212a;
-  --tx:#e8eef3;
-  --mu:#97a6b3;
-  --bd:#2a3743;
-  --ac:#38bdf8;
-  --u:#38bdf8;
-  --l:#fb923c;
-  --v:#a78bfa;
+
+:root[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --bg-elevated: #161616;
+  --card: #161616;
+  --card-hover: #1c1c1c;
+  --tx: #f5f5f5;
+  --tx-secondary: #d4d4d4;
+  --mu: #8b8b8b;
+  --mu-soft: #5a5a5a;
+  --bd: rgba(255, 255, 255, 0.08);
+  --bd-strong: rgba(255, 255, 255, 0.14);
+  --ac: #22d3ee;
+  --ac-hover: #67e8f9;
+  --ac-soft: rgba(34, 211, 238, 0.12);
+  --ac-softer: rgba(34, 211, 238, 0.06);
+  --ac-gradient: linear-gradient(135deg, #22d3ee 0%, #0ea5e9 100%);
+  --u: #22d3ee;
+  --l: #fb923c;
+  --v: #a78bfa;
+  --cyan-soft: rgba(34, 211, 238, 0.10);
+  --purple-soft: rgba(167, 139, 250, 0.10);
+  --orange-soft: rgba(251, 146, 60, 0.10);
+  --green-soft: rgba(52, 211, 153, 0.10);
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sh-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sh-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --sh-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  --sh-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  --sh-glow: 0 0 0 1px rgba(34, 211, 238, 0.2), 0 4px 12px rgba(34, 211, 238, 0.25);
 }
-*{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 22px 42px;max-width:none}
-h1{font-size:20px;margin:4px 0}
-.sub{color:var(--mu);font-size:13px;margin:0 0 10px}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font: 400 14px/1.55 var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  padding: 18px 22px 42px;
+  max-width: none;
+  transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+}
+
+h1 {
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 4px 0;
+}
+
+.sub {
+  color: var(--mu);
+  font-size: var(--fs-base);
+  margin: 0 0 10px;
+}
+
+/* Utilidad para números "tech" */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Detalles premium ---------- */
+::selection {
+  background: var(--ac-soft);
+  color: var(--tx);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--bd-strong);
+  border-radius: var(--r-full);
+  border: 2px solid var(--bg);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--mu-soft); }
+
+:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
