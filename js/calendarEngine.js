@@ -405,12 +405,7 @@ function openForm({ date, mode, item }){
   const delBtn = drawer.querySelector('#calDelete');
   if (delBtn){
     delBtn.addEventListener('click', () => {
-      console.log('[cal] CLICK en eliminar');
-      console.log('[cal] item:', item);
-      console.log('[cal] item.kind:', item && item.kind);
-      console.log('[cal] confirm...');
       const ok = confirm('¿Eliminar esta sesión?');
-      console.log('[cal] confirm devolvió:', ok);
       if (!ok) return;
 
       if (item.kind === 'session'){
@@ -419,11 +414,7 @@ function openForm({ date, mode, item }){
         ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });
       } else if (item.kind === 'default'){
         ov[item.w + '-' + item.d] = { hidden: true };
-      } else {
-        console.warn('[cal] kind desconocido:', item.kind);
       }
-
-      console.log('[cal] ov después:', ov);
       persist();
       closeDrawer();
       renderCalendar();
