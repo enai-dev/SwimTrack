@@ -255,3 +255,18 @@ function getAvailableFilters(rankings) {
     sectorKeys: Array.from(sectorKeys).sort()
   };
 }
+ç/* Parsea "M:SS.cc" o "SS.cc" o "SS" a segundos (número). */
+function parseTimeInput(value) {
+  if (value == null) return null;
+  const str = String(value).trim().replace(',', '.');
+  if (!str) return null;
+  if (str.includes(':')) {
+    const [minPart, secPart] = str.split(':');
+    const min = Number(minPart) || 0;
+    const sec = Number(secPart) || 0;
+    if (isNaN(min) || isNaN(sec)) return null;
+    return Number((min * 60 + sec).toFixed(2));
+  }
+  const n = Number(str);
+  return isNaN(n) ? null : Number(n.toFixed(2));
+}

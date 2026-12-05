@@ -1,38 +1,55 @@
 /* ================================================================
    SWIMTRACK — Formulario de registro de resultados
-   Drawer con repeticiones dinámicas.
+   Drawer con repeticiones dinámicas. Acepta "M:SS.cc" o segundos.
    ================================================================ */
 
 const RF = {
-  open({ date, sessionId } = {}) {
+  open({ date, sessionId, resultId } = {}) {
     closeDrawer();
     const { backdrop, drawer } = makeShell();
 
     const today = date || isoDate(new Date());
-    let reps = [newRep()];
+    const existing = resultId ? (results || []).find(r => r.id === resultId) : null;
+
+    // Si editamos un result existente, precargamos su repetición.
+    // Si es nuevo, una repetición vacía.
+    let reps = existing ? [{
+      distance: existing.distance,
+      style: existing.style,
+      poolLength: existing.poolLength,
+      start: existing.start,
+      series: existing.series || null,
+      repetition: existing.repetition || null,
+      time: existing.time,
+      splits: Object.assign({}, existing.splits || {}),
+      notes: existing.notes || ''
+    }] : [newRep()];
+
+    const initialTipo = existing ? existing.tipo : 'training';
+    const initialCompetition = existing ? (existing.competition || '') : '';
 
     drawer.innerHTML = `
       <div class="cal-drawer-head">
         <div>
-          <div class="cal-drawer-date">Registrar resultados</div>
-          <h3 class="cal-drawer-title">Nuevo registro</h3>
+          <div class="cal-drawer-date">${existing ? 'Editar resultado' : 'Registrar resultados'}</div>
+          <h3 class="cal-drawer-title">${existing ? 'Editar' : 'Nuevo registro'}</h3>
         </div>
         <button class="cal-drawer-close" type="button" aria-label="Cerrar">✕</button>
       </div>
       <form class="cal-form" id="rfForm">
         <div class="rf-row-2">
-          <label class="cal-field"><span>Fecha</span><input type="date" name="date" value="${today}" required></label>
+          <label class="cal-field"><span>Fecha</span><input type="date" name="date" value="${existing ? existing.date : today}" required></label>
           <label class="cal-field"><span>Tipo</span>
             <select name="tipo">
-              <option value="training">Entrenamiento</option>
-              <option value="test">Test</option>
-              <option value="competition">Competición</option>
+              <option value="training" ${initialTipo === 'training' ? 'selected' : ''}>Entrenamiento</option>
+              <option value="test" ${initialTipo === 'test' ? 'selected' : ''}>Test</option>
+              <option value="competition" ${initialTipo === 'competition' ? 'selected' : ''}>Competición</option>
             </select>
           </label>
         </div>
-        <label class="cal-field rf-comp-field" hidden><span>Competición</span><input type="text" name="competition" placeholder="Nombre del campeonato"></label>
+        <label class="cal-field rf-comp-field" ${initialTipo === 'competition' ? '' : 'hidden'}><span>Competición</span><input type="text" name="competition" placeholder="Nombre del campeonato" value="${esc(initialCompetition)}"></label>
         <div class="cal-field"><span>Repeticiones</span><div id="rfReps"></div>
-          <button type="button" class="cal-add-block" id="rfAddRep">+ Añadir repetición</button>
+          ${existing ? '' : '<button type="button" class="cal-add-block" id="rfAddRep">+ Añadir repetición</button>'}
         </div>
         <div class="cal-form-actions">
           <button type="submit" class="primary">Guardar</button>
@@ -42,12 +59,13 @@ const RF = {
     `;
 
     const repsEl = drawer.querySelector('#rfReps');
-    function renderReps(){
+
+    function renderReps() {
       repsEl.innerHTML = '';
       reps.forEach((r, i) => renderRep(r, i));
     }
 
-    function renderRep(r, i){
+    function renderRep(r, i) {
       const card = document.createElement('div');
       card.className = 'rf-rep';
       const splits = getSplitsForDistance(r.distance);
@@ -55,14 +73,14 @@ const RF = {
         <label class="rf-split">
           <input type="checkbox" data-split="${s}" ${r.splits[s] != null ? 'checked' : ''}>
           <span>${s} m</span>
-          <input type="number" step="0.01" min="0" placeholder="0.00" data-split-time="${s}" value="${r.splits[s] != null ? r.splits[s] : ''}">
+          <input type="text" inputmode="decimal" placeholder="0:00.00" data-split-time="${s}" value="${r.splits[s] != null ? formatTimeInput(r.splits[s]) : ''}">
         </label>
       `).join('');
 
       card.innerHTML = `
         <div class="rf-rep-head">
           <strong>Repetición ${i + 1}</strong>
-          <button type="button" class="rf-rm" data-i="${i}">✕</button>
+          ${existing ? '' : `<button type="button" class="rf-rm" data-i="${i}">✕</button>`}
         </div>
         <div class="rf-row-2">
           <label class="cal-field"><span>Distancia</span>
@@ -95,21 +113,37 @@ const RF = {
           <label class="cal-field"><span>Repetición (nº)</span><input type="number" min="1" data-f="repetition" value="${r.repetition||''}"></label>
         </div>
         <div class="cal-field"><span>Parciales (tiempo acumulado)</span><div class="rf-splits">${splitInputs}</div></div>
-        <label class="cal-field"><span>Tiempo total (s)</span><input type="number" step="0.01" min="0" data-f="time" value="${r.time||''}" placeholder="Ej. 29.10"></label>
-        <label class="cal-field"><span>Notas</span><input type="text" data-f="notes" value="${r.notes||''}" placeholder="Opcional"></label>
+        <label class="cal-field"><span>Tiempo total</span><input type="text" inputmode="decimal" data-f="time" value="${r.time != null ? formatTimeInput(r.time) : ''}" placeholder="Ej. 2:07.92 o 127.92"></label>
+        <label class="cal-field"><span>Notas</span><input type="text" data-f="notes" value="${esc(r.notes||'')}" placeholder="Opcional"></label>
       `;
 
-      card.querySelector('.rf-rm').addEventListener('click', () => {
-        if (reps.length === 1) return;
-        reps.splice(i, 1);
-        renderReps();
-      });
+      const rm = card.querySelector('.rf-rm');
+      if (rm) {
+        rm.addEventListener('click', () => {
+          if (reps.length === 1) return;
+          reps.splice(i, 1);
+          renderReps();
+        });
+      }
 
       card.querySelectorAll('[data-f]').forEach(el => {
         el.addEventListener('change', () => {
           const f = el.dataset.f;
-          r[f] = (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') ? Number(el.value) : el.value;
-          if (f === 'distance') renderReps();
+          if (f === 'time') {
+            r.time = parseTimeInput(el.value);
+          } else if (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') {
+            r[f] = el.value === '' ? null : Number(el.value);
+            if (f === 'distance') {
+              // limpiar splits fuera de rango
+              const allowed = getSplitsForDistance(r.distance);
+              Object.keys(r.splits).forEach(k => {
+                if (!allowed.includes(Number(k))) delete r.splits[k];
+              });
+              renderReps();
+            }
+          } else {
+            r[f] = el.value;
+          }
         });
       });
 
@@ -117,7 +151,7 @@ const RF = {
         cb.addEventListener('change', () => {
           const s = Number(cb.dataset.split);
           if (cb.checked) {
-            r.splits[s] = r.splits[s] || 0;
+            r.splits[s] = r.splits[s] != null ? r.splits[s] : 0;
           } else {
             delete r.splits[s];
           }
@@ -128,17 +162,25 @@ const RF = {
       card.querySelectorAll('[data-split-time]').forEach(inp => {
         inp.addEventListener('input', () => {
           const s = Number(inp.dataset.splitTime);
-          r.splits[s] = Number(inp.value) || 0;
+          const parsed = parseTimeInput(inp.value);
+          if (parsed == null) {
+            delete r.splits[s];
+          } else {
+            r.splits[s] = parsed;
+          }
         });
       });
 
       repsEl.appendChild(card);
     }
 
-    drawer.querySelector('#rfAddRep').addEventListener('click', () => {
-      reps.push(newRep());
-      renderReps();
-    });
+    const addBtn = drawer.querySelector('#rfAddRep');
+    if (addBtn) {
+      addBtn.addEventListener('click', () => {
+        reps.push(newRep());
+        renderReps();
+      });
+    }
 
     drawer.querySelector('#rfCancel').addEventListener('click', closeDrawer);
     drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
@@ -156,25 +198,47 @@ const RF = {
       const competition = form.competition ? form.competition.value.trim() : '';
       const now = new Date().toISOString();
 
-      const added = reps.map((r, idx) => ({
-        id: newId(),
-        date: dateVal,
-        sessionId: sessionId || null,
-        tipo,
-        competition: tipo === 'competition' ? competition : undefined,
-        poolLength: r.poolLength,
-        distance: r.distance,
-        style: r.style,
-        start: r.start,
-        series: r.series || undefined,
-        repetition: r.repetition || (idx + 1),
-        time: r.time || (r.splits[r.distance] || null),
-        splits: r.splits,
-        notes: r.notes || '',
-        createdAt: now
-      }));
+      if (existing) {
+        // Editar: actualizar el result existente
+        const r = reps[0];
+        const updated = {
+          date: dateVal,
+          tipo,
+          competition: tipo === 'competition' ? competition : undefined,
+          poolLength: r.poolLength,
+          distance: r.distance,
+          style: r.style,
+          start: r.start,
+          series: r.series || undefined,
+          repetition: r.repetition || undefined,
+          time: r.time != null ? r.time : (r.splits[r.distance] != null ? r.splits[r.distance] : null),
+          splits: r.splits,
+          notes: r.notes || ''
+        };
+        const idx = results.findIndex(x => x.id === existing.id);
+        if (idx >= 0) results[idx] = Object.assign({}, results[idx], updated);
+      } else {
+        // Nuevo: añadir N results
+        const added = reps.map((r, idx) => ({
+          id: newId(),
+          date: dateVal,
+          sessionId: sessionId || null,
+          tipo,
+          competition: tipo === 'competition' ? competition : undefined,
+          poolLength: r.poolLength,
+          distance: r.distance,
+          style: r.style,
+          start: r.start,
+          series: r.series || undefined,
+          repetition: r.repetition || (idx + 1),
+          time: r.time != null ? r.time : (r.splits[r.distance] != null ? r.splits[r.distance] : null),
+          splits: r.splits,
+          notes: r.notes || '',
+          createdAt: now
+        }));
+        results.push(...added);
+      }
 
-      results.push(...added);
       persist();
       closeDrawer();
       if (typeof renderCalendar === 'function') renderCalendar();
@@ -198,4 +262,14 @@ function newRep() {
     splits: {},
     notes: ''
   };
+}
+
+/* Formatea segundos (número) a "M:SS.cc" o "SS.cc" para el input. */
+function formatTimeInput(seconds) {
+  if (seconds == null || isNaN(seconds)) return '';
+  const s = Number(seconds);
+  if (s < 60) return s.toFixed(2);
+  const m = Math.floor(s / 60);
+  const rest = (s - m * 60).toFixed(2).padStart(5, '0');
+  return `${m}:${rest}`;
 }
