@@ -15,7 +15,6 @@ function getRankingsCached() {
   return calculateRankings(results || []);
 }
 
-/* ============ Tabs principales ============ */
 function initAnalysis() {
   document.querySelectorAll('[data-an-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -58,7 +57,6 @@ function initAnalysis() {
   renderHistory();
 }
 
-/* ============ Tops ============ */
 function renderTops() {
   const filtersEl = document.getElementById('anTopFilters');
   const listEl = document.getElementById('anTopList');
@@ -70,7 +68,6 @@ function renderTops() {
   const isSplit = anState.topTab === 'splits';
   const options = isSplit ? filters.splitDistances : filters.sectorKeys;
 
-  // filtros
   filtersEl.innerHTML = `
     <div class="an-filter"><label>Estilo</label>
       <select data-f="style">
@@ -93,7 +90,7 @@ function renderTops() {
     <div class="an-filter"><label>${isSplit ? 'Parcial' : 'Sector'}</label>
       <select data-f="${isSplit ? 'splitDistance' : 'sectorKey'}">
         <option value="">Todos</option>
-        ${options.map(o => `<option value="${o}" ${String(anState.topFilters[isSplit?'splitDistance':'sectorKey'])===String(o)?'selected':''}>${isSplit ? o + ' m' : o + ' m'}</option>`).join('')}
+        ${options.map(o => `<option value="${o}" ${String(anState.topFilters[isSplit?'splitDistance':'sectorKey'])===String(o)?'selected':''}>${isSplit ? o + ' m' : formatSectorKey(o)}</option>`).join('')}
       </select>
     </div>
   `;
@@ -103,7 +100,6 @@ function renderTops() {
       const f = sel.dataset.f;
       anState.topFilters[f] = sel.value;
       if (f === 'splitDistance' || f === 'sectorKey') {
-        // limpiar el otro
         if (f === 'splitDistance') anState.topFilters.sectorKey = '';
         else anState.topFilters.splitDistance = '';
       }
@@ -111,19 +107,16 @@ function renderTops() {
     });
   });
 
-  // Elegir la primera combinación disponible si no hay filtros
-  let key, category;
+  let category;
   if (isSplit) {
     if (anState.topFilters.splitDistance && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
       const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-split-${anState.topFilters.splitDistance}`;
       category = rankings.splits[k];
     }
     if (!category) {
-      // primera categoría disponible
       const firstKey = Object.keys(rankings.splits).sort()[0];
       if (firstKey) {
         category = rankings.splits[firstKey];
-        // sincronizar filtros
         anState.topFilters.style = category.style;
         anState.topFilters.poolLength = String(category.poolLength);
         anState.topFilters.start = category.start;
@@ -149,7 +142,6 @@ function renderTops() {
 
   if (!category || !category.reps.length) {
     listEl.innerHTML = '<div class="an-empty">Aún no hay resultados registrados para esta combinación. Registra tiempos para ver tus tops.</div>';
-    // re-render filtros con los valores elegidos
     filtersEl.querySelectorAll('[data-f]').forEach(sel => {
       const f = sel.dataset.f;
       if (anState.topFilters[f] != null && sel.querySelector(`option[value="${anState.topFilters[f]}"]`)) sel.value = anState.topFilters[f];
@@ -162,7 +154,7 @@ function renderTops() {
     const cls = rank <= 3 ? `rank-${rank}` : '';
     const meta = isSplit
       ? `${getDisplayStyle(category.style)} · ${category.poolLength} m · ${getDisplayStart(category.start)} · parcial ${category.splitDistance} m`
-      : `${getDisplayStyle(category.style)} · ${category.poolLength} m · ${getDisplayStart(category.start)} · sector ${category.sectorKey} m`;
+      : `${getDisplayStyle(category.style)} · ${category.poolLength} m · ${getDisplayStart(category.start)} · tramo ${formatSectorKey(category.sectorKey)}`;
     return `
       <div class="an-top-item ${cls}">
         <span class="an-top-pos">${rank}</span>
@@ -176,7 +168,6 @@ function renderTops() {
   }).join('');
 }
 
-/* ============ Historial ============ */
 function renderHistory() {
   const filtersEl = document.getElementById('anHistFilters');
   const tableEl = document.getElementById('anHistTable');
@@ -314,14 +305,13 @@ function renderDetail(r) {
       </div>
       <div class="an-detail-block">
         <b>Sectores (por tramo)</b>
-        ${sectorEntries.length ? sectorEntries.map(([k, t]) => `<span>${k} m: ${formatTime(t)}</span>`).join('') : '<span>Sin sectores</span>'}
+        ${sectorEntries.length ? sectorEntries.map(([k, t]) => `<span>${formatSectorKey(k)}: ${formatTime(t)}</span>`).join('') : '<span>Sin sectores</span>'}
       </div>
     </div>
     ${r.notes ? `<div class="an-detail-block" style="margin-top:10px"><b>Notas</b><span>${esc(r.notes)}</span></div>` : ''}
   `;
 }
 
-/* Alias que usa resultsForm.js al guardar */
 function renderResultsTable() {
   renderTops();
   const body = document.getElementById('anHistoryBody');
@@ -329,6 +319,5 @@ function renderResultsTable() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // initAnalysis se llama cuando se entra en Análisis, pero por si acaso:
   if (document.getElementById('analysisPage')) initAnalysis();
 });
