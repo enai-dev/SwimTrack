@@ -402,20 +402,34 @@ function openForm({ date, mode, item }){
     renderCalendar();
   });
 
- const delBtn = drawer.querySelector('#calDelete');
+  const delBtn = drawer.querySelector('#calDelete');
   if (delBtn){
-    delBtn.addEventListener('click', () => {        if (!confirm('¿Eliminar esta sesión?')) return;
+    delBtn.addEventListener('click', () => {
+      console.log('[cal] CLICK en eliminar');
+      console.log('[cal] item:', item);
+      console.log('[cal] item.kind:', item && item.kind);
+      console.log('[cal] confirm...');
+      const ok = confirm('¿Eliminar esta sesión?');
+      console.log('[cal] confirm devolvió:', ok);
+      if (!ok) return;
+
       if (item.kind === 'session'){
         sessions = sessions.filter(x => x.id !== item.id);
       } else if (item.kind === 'override'){
-        // Marcar como oculta en vez de borrar físicamente          ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });        } else if (item.kind === 'default'){
-        // Crear override oculto para "borrar" la sesión del plan base
+        ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });
+      } else if (item.kind === 'default'){
         ov[item.w + '-' + item.d] = { hidden: true };
+      } else {
+        console.warn('[cal] kind desconocido:', item.kind);
       }
-      persist();  
+
+      console.log('[cal] ov después:', ov);
+      persist();
       closeDrawer();
       renderCalendar();
     });
+  } else {
+    console.warn('[cal] No se encontró #calDelete');
   }
 
   const restoreBtn = drawer.querySelector('#calRestore');
