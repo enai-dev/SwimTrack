@@ -7,7 +7,9 @@ let currentUser = null;
 let realtimeChannel = null;
 let ov = {};
 let sessions = [];
+let results = [];
 let persistTimer = null;
+
 
 function configured() {
   return SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PEGA_AQUI") && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("PEGA_AQUI");
@@ -17,21 +19,21 @@ function configured() {
 // Formato nuevo: { overrides: {...}, sessions: [...] }
 // Formato viejo (legacy): objeto plano { "0-0": {...}, ... }
 function packPlan() {
-  return { overrides: ov, sessions };
+  return { overrides: ov, sessions,results };
 }
 
 function unpackPlan(plan) {
   if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
-    return { overrides: {}, sessions: [] };
+    return { overrides: {}, sessions: [], results: [] };
   }
-  // Legacy: si no tiene 'overrides' ni 'sessions', es el formato viejo (objeto plano de overrides)
-  const hasNewShape = ('overrides' in plan) || ('sessions' in plan);
+  const hasNewShape = ('overrides' in plan) || ('sessions' in plan) || ('results' in plan);
   if (!hasNewShape) {
-    return { overrides: plan, sessions: [] };
+    return { overrides: plan, sessions: [], results: [] };
   }
   return {
     overrides: (plan.overrides && typeof plan.overrides === 'object' && !Array.isArray(plan.overrides)) ? plan.overrides : {},
-    sessions: Array.isArray(plan.sessions) ? plan.sessions : []
+    sessions: Array.isArray(plan.sessions) ? plan.sessions : [],
+    results: Array.isArray(plan.results) ? plan.results : []
   };
 }
 
@@ -49,12 +51,14 @@ function localLoad() {
     const raw = localStorage.getItem(LOCAL_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw);
-    const { overrides, sessions: s } = unpackPlan(parsed);
+    const { overrides, sessions: s,results:r } = unpackPlan(parsed);
     ov = overrides;
     sessions = s;
+    results = r;
   } catch (e) {
     ov = {};
     sessions = [];
+    results = [];
   }
 }
 
@@ -108,9 +112,10 @@ async function pullCloud() {
     return;
   }
   if (data && data.plan && typeof data.plan === 'object') {
-    const { overrides, sessions: s } = unpackPlan(data.plan);
+    const { overrides, sessions: s,results:r  } = unpackPlan(data.plan);
     ov = overrides;
     sessions = s;
+    results = r;  
     localSave();
     if (typeof render === 'function') render();
     if (typeof st === 'function') st('Planificación sincronizada con la nube');
@@ -150,9 +155,10 @@ function subscribeRealtime(onAuthChange) {
   }, payload => {
     const incoming = payload.new && payload.new.plan;
     if (!incoming) return;
-    const { overrides, sessions: s } = unpackPlan(incoming);
+    const { overrides, sessions: s,results:r  } = unpackPlan(incoming);
     ov = overrides;
     sessions = s;
+    results = r;  
     localSave();
     if (typeof render === 'function') render();
     if (typeof st === 'function') st('Cambios recibidos desde otro dispositivo');

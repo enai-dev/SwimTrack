@@ -275,7 +275,7 @@ function openDetail(date, s){
     <div class="cal-drawer-actions">
       <button type="button" class="primary" id="calEdit">Editar</button>
       <button type="button" id="calDup">Duplicar</button>
-      <button type="button" disabled title="Próximamente (Fase 3A)">Registrar</button>
+      <button type="button" id="calRegister">Registrar</button>
       <button type="button" disabled title="Próximamente (Fase 3D)">Strava</button>
     </div>`;
 
@@ -285,6 +285,12 @@ function openDetail(date, s){
   drawer.querySelector('#calDup').addEventListener('click', () => {
     openForm({ date: isoDate(date), mode: 'dup', item: s });
   });
+  const regBtn = drawer.querySelector('#calRegister');
+  if (regBtn) {
+    regBtn.addEventListener('click', () => {
+      RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
+    });
+  }
   mount(backdrop, drawer);
 }
 

@@ -1,0 +1,18 @@
+/* ================================================================
+   SWIMTRACK — Results form & table (Fase 3A)
+   ================================================================ */
+
+.rf-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rf-rep{border:1px solid var(--bd);border-radius:var(--r-md);padding:14px;margin-bottom:10px;background:var(--bg)}
+.rf-rep-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rf-rep-head strong{font-size:var(--fs-sm);color:var(--ac);text-transform:uppercase;letter-spacing:.06em}
+.rf-rm{border:1px solid var(--bd);background:var(--card);color:var(--l);border-radius:var(--r-sm);width:30px;height:30px;cursor:pointer;font-size:13px;transition:all var(--dur-fast) ease}
+.rf-rm:hover{background:color-mix(in srgb,var(--l) 8%,var(--bg));border-color:var(--l)}
+.rf-splits{display:flex;flex-direction:column;gap:6px}
+.rf-split{display:grid;grid-template-columns:20px 60px 1fr;align-items:center;gap:8px;font-size:var(--fs-sm)}
+.rf-split input[type="number"]{font:inherit;font-size:var(--fs-sm);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r-sm);padding:7px 8px;font-family:var(--font-mono)}
+.rf-split input[type="number"]:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+
+@media(max-width:680px){
+  .rf-row-2{grid-template-columns:1fr}
+}
