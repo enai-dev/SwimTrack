@@ -208,15 +208,77 @@
 
       <!-- ============ ANÁLISIS ============ -->
       <section class="page" id="analysisPage">
-        <div class="placeholder-page">
-          <div class="placeholder-top"><span class="placeholder-icon green">▥</span><span class="coming-soon">EN DESARROLLO</span></div>
-          <span class="section-kicker">DATOS Y EVOLUCIÓN</span>
-          <h2>Análisis</h2>
-          <p>Un panel para revisar tus marcas, comparar resultados y entender cómo evoluciona tu rendimiento.</p>
-          <div class="feature-list">
-            <div>◷ <span>Historial de entrenamientos</span></div>
-            <div>↗ <span>Evolución de tiempos y marcas</span></div>
-            <div>▥ <span>Gráficas y estadísticas</span></div>
+        <div class="page-intro">
+          <div>
+            <span class="section-kicker">DATOS Y EVOLUCIÓN</span>
+            <h2>Análisis</h2>
+            <p>Tu evolución y tus mejores marcas.</p>
+          </div>
+          <button class="cal-today-btn" id="anNewResult" type="button">+ Nuevo resultado</button>
+        </div>
+
+        <div class="an-tabs" role="tablist">
+          <button class="an-tab" data-an-tab="charts" type="button" role="tab" aria-selected="false">Gráficos</button>
+          <button class="an-tab active" data-an-tab="perf" type="button" role="tab" aria-selected="true">Mejores performances</button>
+        </div>
+
+        <!-- Pestaña: Gráficos (placeholder) -->
+        <div class="an-panel" id="anCharts" hidden>
+          <div class="placeholder-page">
+            <div class="placeholder-top"><span class="placeholder-icon green">▥</span><span class="coming-soon">EN DESARROLLO</span></div>
+            <span class="section-kicker">VISUALIZACIÓN</span>
+            <h2>Gráficos</h2>
+            <p>Aquí verás la evolución de tus tiempos, volumen semanal y comparativas por estilo. Llega en una próxima fase.</p>
+            <div class="feature-list">
+              <div>↗ <span>Evolución de tiempos por distancia y estilo</span></div>
+              <div>▥ <span>Volumen semanal y mensual</span></div>
+              <div>◷ <span>Comparativas y tendencias</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pestaña: Mejores performances -->
+        <div class="an-panel active" id="anPerf">
+          <div class="an-section-heading">
+            <div>
+              <span class="section-kicker">RANKINGS</span>
+              <h3>Mejores performances</h3>
+            </div>
+            <div class="an-toggle" role="tablist">
+              <button class="an-toggle-btn active" data-top-tab="splits" type="button">Parciales</button>
+              <button class="an-toggle-btn" data-top-tab="sectors" type="button">Sectores</button>
+            </div>
+          </div>
+
+          <div class="an-filters" id="anTopFilters"></div>
+          <div class="an-toplist" id="anTopList" aria-live="polite"></div>
+
+          <div class="an-history">
+            <button class="an-history-toggle" id="anHistoryToggle" type="button" aria-expanded="false">
+              <span>Ver historial completo</span>
+              <span class="an-history-arrow">▾</span>
+            </button>
+            <div class="an-history-body" id="anHistoryBody" hidden>
+              <div class="an-filters" id="anHistFilters"></div>
+              <div class="an-table-wrap">
+                <table class="an-table" id="anHistTable">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Tipo</th>
+                      <th>Dist.</th>
+                      <th>Estilo</th>
+                      <th>Piscina</th>
+                      <th>Salida</th>
+                      <th>Tiempo</th>
+                      <th>Top</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="an-empty" id="anHistEmpty" hidden>No hay resultados todavía. Pulsa "+ Nuevo resultado" para añadir el primero.</div>
+            </div>
           </div>
         </div>
       </section>
@@ -253,6 +315,7 @@
 <script src="js/results-utils.js"></script>
 <script src="js/resultsForm.js"></script>
 <script src="js/calendarEngine.js"></script>
+<script src="js/resultsTable.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ function showPage(name) {
   const title = document.getElementById("pageTitle");
   if (title) title.textContent = pageNames[name] || "Inicio";
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (name === 'analysis' && typeof initAnalysis === 'function') initAnalysis();
 }
 
 function setAuthMessage(message) {
