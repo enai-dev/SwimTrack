@@ -145,3 +145,8 @@
 .rf-split-time {
   margin-left: auto;
 }
+.an-t-actions{white-space:nowrap;text-align:right}
+.an-row-btn{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:var(--r-sm);width:28px;height:28px;cursor:pointer;font-size:12px;margin-left:4px;transition:all var(--dur-fast) ease}
+.an-row-btn:hover{background:var(--card);border-color:var(--ac);color:var(--ac)}
+.an-row-btn.danger{color:var(--l)}
+.an-row-btn.danger:hover{background:color-mix(in srgb,var(--l) 8%,var(--bg));border-color:var(--l);color:var(--l)}

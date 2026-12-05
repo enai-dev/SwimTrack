@@ -107,38 +107,41 @@ function renderTops() {
     });
   });
 
-  let category;
-  if (isSplit) {
+    let category;
+    const hasExplicitSplit = isSplit && anState.topFilters.splitDistance;
+    const hasExplicitSector = !isSplit && anState.topFilters.sectorKey;
+
+    if (isSplit) {
     if (anState.topFilters.splitDistance && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
-      const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-split-${anState.topFilters.splitDistance}`;
-      category = rankings.splits[k];
+        const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-split-${anState.topFilters.splitDistance}`;
+        category = rankings.splits[k];
     }
-    if (!category) {
-      const firstKey = Object.keys(rankings.splits).sort()[0];
-      if (firstKey) {
+    if (!category && !hasExplicitSplit) {
+        const firstKey = Object.keys(rankings.splits).sort()[0];
+        if (firstKey) {
         category = rankings.splits[firstKey];
         anState.topFilters.style = category.style;
         anState.topFilters.poolLength = String(category.poolLength);
         anState.topFilters.start = category.start;
         anState.topFilters.splitDistance = String(category.splitDistance);
-      }
+        }
     }
-  } else {
+    } else {
     if (anState.topFilters.sectorKey && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
-      const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-sector-${anState.topFilters.sectorKey}`;
-      category = rankings.sectors[k];
+        const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-sector-${anState.topFilters.sectorKey}`;
+        category = rankings.sectors[k];
     }
-    if (!category) {
-      const firstKey = Object.keys(rankings.sectors).sort()[0];
-      if (firstKey) {
+    if (!category && !hasExplicitSector) {
+        const firstKey = Object.keys(rankings.sectors).sort()[0];
+        if (firstKey) {
         category = rankings.sectors[firstKey];
         anState.topFilters.style = category.style;
         anState.topFilters.poolLength = String(category.poolLength);
         anState.topFilters.start = category.start;
         anState.topFilters.sectorKey = category.sectorKey;
-      }
+        }
     }
-  }
+    }
 
   if (!category || !category.reps.length) {
     listEl.innerHTML = '<div class="an-empty">Aún no hay resultados registrados para esta combinación. Registra tiempos para ver tus tops.</div>';
@@ -260,19 +263,40 @@ function renderHistory() {
     tr.dataset.id = r.id;
     const medalCls = bestPos === 1 ? 'gold' : bestPos === 2 ? 'silver' : bestPos === 3 ? 'bronze' : '';
     const medal = medalCls ? `<span class="an-medal ${medalCls}">${bestPos}</span>` : '';
-
     tr.innerHTML = `
-      <td>${fmtDayShort(new Date(r.date + 'T00:00:00'))}</td>
-      <td>${getDisplayTipo(r.tipo)}</td>
-      <td>${r.distance} m</td>
-      <td>${getDisplayStyle(r.style)}</td>
-      <td>${r.poolLength} m</td>
-      <td>${getDisplayStart(r.start)}</td>
-      <td class="an-t-time">${formatTime(r.time)}</td>
-      <td>${medal}</td>
+    <td>${fmtDayShort(new Date(r.date + 'T00:00:00'))}</td>
+    <td>${getDisplayTipo(r.tipo)}</td>
+    <td>${r.distance} m</td>
+    <td>${getDisplayStyle(r.style)}</td>
+    <td>${r.poolLength} m</td>
+    <td>${getDisplayStart(r.start)}</td>
+    <td class="an-t-time">${formatTime(r.time)}</td>
+    <td>${medal}</td>
+    <td class="an-t-actions">
+        <button type="button" class="an-row-btn" data-act="edit" title="Editar">✎</button>
+        <button type="button" class="an-row-btn danger" data-act="del" title="Eliminar">✕</button>
+    </td>
     `;
     tbody.appendChild(tr);
 
+// Botones de editar / eliminar
+const editBtn = tr.querySelector('[data-act="edit"]');
+const delBtn = tr.querySelector('[data-act="del"]');
+if (editBtn) {
+  editBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (typeof RF !== 'undefined') RF.open({ resultId: r.id });
+  });
+}
+if (delBtn) {
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!confirm('¿Eliminar este resultado?')) return;
+    results = results.filter(x => x.id !== r.id);
+    persist();
+    renderResultsTable();
+  });
+}
     if (anState.histExpanded.has(r.id)) {
       const detail = document.createElement('tr');
       detail.className = 'an-row-detail';
