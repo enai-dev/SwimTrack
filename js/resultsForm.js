@@ -1,6 +1,6 @@
 /* ================================================================
    SWIMTRACK — Formulario de registro de resultados
-   Drawer con repeticiones dinámicas. Acepta "M:SS.cc" o segundos.
+   Drawer con repeticiones dinámicas. Tiempo en dos campos (min : seg).
    ================================================================ */
 
 const RF = {
@@ -67,13 +67,23 @@ const RF = {
       const card = document.createElement('div');
       card.className = 'rf-rep';
       const splits = getSplitsForDistance(r.distance);
-      const splitInputs = splits.map(s => `
-        <label class="rf-split">
-          <input type="checkbox" data-split="${s}" ${r.splits[s] != null ? 'checked' : ''}>
-          <span>${s} m</span>
-          <input type="text" inputmode="decimal" placeholder="0:00.00" data-split-time="${s}" value="${r.splits[s] != null ? formatTimeInput(r.splits[s]) : ''}">
-        </label>
-      `).join('');
+
+      const splitInputs = splits.map(s => {
+        const t = splitTime(r.splits[s] != null ? r.splits[s] : null);
+        return `
+          <label class="rf-split">
+            <input type="checkbox" data-split="${s}" ${r.splits[s] != null ? 'checked' : ''}>
+            <span>${s} m</span>
+            <span class="rf-split-time">
+              <input type="number" inputmode="numeric" min="0" placeholder="min" data-split-min="${s}" value="${t.min}">
+              <span>:</span>
+              <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="seg" data-split-sec="${s}" value="${t.sec}">
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      const total = splitTime(r.time);
 
       card.innerHTML = `
         <div class="rf-rep-head">
@@ -111,7 +121,13 @@ const RF = {
           <label class="cal-field"><span>Repetición (nº)</span><input type="number" min="1" data-f="repetition" value="${r.repetition||''}"></label>
         </div>
         <div class="cal-field"><span>Parciales (tiempo acumulado)</span><div class="rf-splits">${splitInputs}</div></div>
-        <label class="cal-field"><span>Tiempo total</span><input type="text" inputmode="decimal" data-f="time" value="${r.time != null ? formatTimeInput(r.time) : ''}" placeholder="Ej. 2:07.92 o 127.92"></label>
+        <label class="cal-field"><span>Tiempo total</span>
+          <div class="rf-time">
+            <input type="number" inputmode="numeric" min="0" placeholder="min" data-f="time-min" value="${total.min}">
+            <span>:</span>
+            <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="seg" data-f="time-sec" value="${total.sec}">
+          </div>
+        </label>
         <label class="cal-field"><span>Notas</span><input type="text" data-f="notes" value="${esc(r.notes||'')}" placeholder="Opcional"></label>
       `;
 
@@ -124,12 +140,11 @@ const RF = {
         });
       }
 
+      // Campos de texto / select normales
       card.querySelectorAll('[data-f]').forEach(el => {
         el.addEventListener('change', () => {
           const f = el.dataset.f;
-          if (f === 'time') {
-            r.time = parseTimeInput(el.value);
-          } else if (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') {
+          if (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') {
             r[f] = el.value === '' ? null : Number(el.value);
             if (f === 'distance') {
               const allowed = getSplitsForDistance(r.distance);
@@ -138,12 +153,17 @@ const RF = {
               });
               renderReps();
             }
+          } else if (f === 'time-min' || f === 'time-sec') {
+            const minEl = card.querySelector('[data-f="time-min"]');
+            const secEl = card.querySelector('[data-f="time-sec"]');
+            r.time = combineTime(minEl.value, secEl.value);
           } else {
             r[f] = el.value;
           }
         });
       });
 
+      // Checkboxes de parciales
       card.querySelectorAll('[data-split]').forEach(cb => {
         cb.addEventListener('change', () => {
           const s = Number(cb.dataset.split);
@@ -156,15 +176,25 @@ const RF = {
         });
       });
 
-      card.querySelectorAll('[data-split-time]').forEach(inp => {
+      // Inputs min/seg de parciales
+      card.querySelectorAll('[data-split-min]').forEach(inp => {
         inp.addEventListener('input', () => {
-          const s = Number(inp.dataset.splitTime);
-          const parsed = parseTimeInput(inp.value);
-          if (parsed == null) {
-            delete r.splits[s];
-          } else {
-            r.splits[s] = parsed;
-          }
+          const s = Number(inp.dataset.splitMin);
+          const minEl = card.querySelector(`[data-split-min="${s}"]`);
+          const secEl = card.querySelector(`[data-split-sec="${s}"]`);
+          const v = combineTime(minEl.value, secEl.value);
+          if (v == null) delete r.splits[s];
+          else r.splits[s] = v;
+        });
+      });
+      card.querySelectorAll('[data-split-sec]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const s = Number(inp.dataset.splitSec);
+          const minEl = card.querySelector(`[data-split-min="${s}"]`);
+          const secEl = card.querySelector(`[data-split-sec="${s}"]`);
+          const v = combineTime(minEl.value, secEl.value);
+          if (v == null) delete r.splits[s];
+          else r.splits[s] = v;
         });
       });
 
@@ -271,14 +301,4 @@ function newRep() {
     splits: {},
     notes: ''
   };
-}
-
-/* Formatea segundos (número) a "M:SS.cc" o "SS.cc" para el input. */
-function formatTimeInput(seconds) {
-  if (seconds == null || isNaN(seconds)) return '';
-  const s = Number(seconds);
-  if (s < 60) return s.toFixed(2);
-  const m = Math.floor(s / 60);
-  const rest = (s - m * 60).toFixed(2).padStart(5, '0');
-  return `${m}:${rest}`;
 }

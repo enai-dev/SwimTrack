@@ -114,3 +114,34 @@
 .an-row-btn:hover{background:var(--card);border-color:var(--ac);color:var(--ac)}
 .an-row-btn.danger{color:var(--l)}
 .an-row-btn.danger:hover{background:color-mix(in srgb,var(--l) 8%,var(--bg));border-color:var(--l);color:var(--l)}
+.rf-time, .rf-split-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rf-time input, .rf-split-time input {
+  width: 70px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  background: var(--card);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  padding: 7px 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+  transition: all var(--dur-fast) ease;
+}
+.rf-time input:focus, .rf-split-time input:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px var(--ac-soft);
+}
+.rf-time span, .rf-split-time span {
+  color: var(--mu);
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+.rf-split-time {
+  margin-left: auto;
+}

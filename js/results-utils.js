@@ -280,3 +280,19 @@ function getAvailableFilters(rankings) {
     sectorKeys: consecutiveSectors
   };
 }
+/* Divide segundos en { min, sec } para inputs separados. */
+function splitTime(seconds) {
+  if (seconds == null || isNaN(seconds)) return { min: '', sec: '' };
+  const s = Number(seconds);
+  const min = Math.floor(s / 60);
+  const sec = Number((s - min * 60).toFixed(2));
+  return { min: min || '', sec: sec || '' };
+}
+
+/* Combina minutos y segundos en segundos totales. */
+function combineTime(min, sec) {
+  const m = Number(min) || 0;
+  const s = Number(sec) || 0;
+  if (!m && !s) return null;
+  return Number((m * 60 + s).toFixed(2));
+}
