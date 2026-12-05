@@ -33,31 +33,13 @@ function overrideDate(w,d){
 
 function buildOverridesIndex(){
   const idx = {};
-  // 1) Base: sesiones de W, saltando las que tengan override hidden
-  if (typeof W !== 'undefined' && Array.isArray(W)){
-    W.forEach((week, w) => {
-      week.forEach((s, d) => {
-        if (!s) return;
-        const key = w + '-' + d;
-        const o = (typeof ov === 'object' && ov) ? ov[key] : null;
-        // Si hay override hidden, no mostrar nada en esa fecha
-        if (o && o.hidden) return;
-        // Si hay override normal, el default se sustituye abajo (no duplicar)
-        if (o) return;
-        const date = overrideDate(w, d);
-        const k = isoDate(date);
-        if (!idx[k]) idx[k] = [];
-        idx[k].push({ kind:'default', w, d, title: s[0], blocks: s[1] || [] });
-      });
-    });
-  }
-  // 2) Overrides visibles
+  // Solo overrides del usuario. W no se pinta (es el plan personal del autor).
   if (typeof ov === 'object' && ov){
     Object.keys(ov).forEach(key => {
       const [w,d] = key.split('-').map(Number);
       if (isNaN(w) || isNaN(d)) return;
       const o = ov[key];
-      if (o.hidden) return; // oculto: no se muestra
+      if (o.hidden) return;
       const date = overrideDate(w,d);
       const k = isoDate(date);
       if (!idx[k]) idx[k] = [];
@@ -203,7 +185,13 @@ function renderCalendar(){
 
   const hint = $('calHint');
   if (hint){
-    hint.textContent = 'Clic en un día para ver o crear sesiones. Clic en una sesión para editarla.';
+    const hasOv = typeof ov === 'object' && ov && Object.keys(ov).length > 0;
+    const hasSess = Array.isArray(sessions) && sessions.length > 0;
+    if (!hasOv && !hasSess){
+      hint.textContent = 'Empieza de cero: haz clic en un día para crear tu primera sesión.';
+    } else {
+      hint.textContent = 'Clic en un día para ver o crear sesiones. Clic en una sesión para editarla.';
+    }
   }
 }
 
