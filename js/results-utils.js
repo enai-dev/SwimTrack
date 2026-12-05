@@ -78,7 +78,6 @@ function getDisplayTipo(tipo) {
   return tipo || '—';
 }
 
-/* Formatea segundos (número) a "M:SS.cc" o "SS.cc" para mostrar. */
 function formatTime(seconds) {
   if (seconds == null || isNaN(seconds)) return '—';
   const s = Number(seconds);
@@ -88,14 +87,11 @@ function formatTime(seconds) {
   return `${m}:${rest.padStart(5, '0')}`;
 }
 
-/* Formatea una clave de sector "15-25" a "15–25 m". */
 function formatSectorKey(key) {
   if (!key) return '';
   return String(key).replace('-', '–') + ' m';
 }
 
-/* Parsea "M:SS.cc", "SS.cc" o "SS" a segundos (número).
-   Devuelve null si no es válido. */
 function parseTimeInput(value) {
   if (value == null) return null;
   const str = String(value).trim().replace(',', '.');
@@ -253,15 +249,12 @@ function getAvailableFilters(rankings) {
   const styles = new Set();
   const poolLengths = new Set();
   const starts = new Set();
-  const splitDistances = new Set();
-  const sectorKeys = new Set();
 
   if (rankings?.splits) {
     Object.values(rankings.splits).forEach(c => {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
-      splitDistances.add(Number(c.splitDistance));
     });
   }
   if (rankings?.sectors) {
@@ -269,15 +262,21 @@ function getAvailableFilters(rankings) {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
-      sectorKeys.add(c.sectorKey);
     });
   }
 
+  const allSplits = AVAILABLE_SPLITS.slice();
+
+  const consecutiveSectors = [`0-${AVAILABLE_SPLITS[0]}`];
+  for (let i = 0; i < AVAILABLE_SPLITS.length - 1; i++) {
+    consecutiveSectors.push(`${AVAILABLE_SPLITS[i]}-${AVAILABLE_SPLITS[i + 1]}`);
+  }
+
   return {
-    styles: Array.from(styles),
-    poolLengths: Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)),
-    starts: Array.from(starts),
-    splitDistances: Array.from(splitDistances).sort((a, b) => a - b),
-    sectorKeys: Array.from(sectorKeys).sort()
+    styles: styles.size ? Array.from(styles) : ['crol', 'mariposa', 'espalda', 'braza', 'estilos'],
+    poolLengths: poolLengths.size ? Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)) : ['25', '50'],
+    starts: starts.size ? Array.from(starts) : ['abajo', 'ponton'],
+    splitDistances: allSplits,
+    sectorKeys: consecutiveSectors
   };
 }

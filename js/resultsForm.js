@@ -11,8 +11,6 @@ const RF = {
     const today = date || isoDate(new Date());
     const existing = resultId ? (results || []).find(r => r.id === resultId) : null;
 
-    // Si editamos un result existente, precargamos su repetición.
-    // Si es nuevo, una repetición vacía.
     let reps = existing ? [{
       distance: existing.distance,
       style: existing.style,
@@ -134,7 +132,6 @@ const RF = {
           } else if (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') {
             r[f] = el.value === '' ? null : Number(el.value);
             if (f === 'distance') {
-              // limpiar splits fuera de rango
               const allowed = getSplitsForDistance(r.distance);
               Object.keys(r.splits).forEach(k => {
                 if (!allowed.includes(Number(k))) delete r.splits[k];
@@ -198,9 +195,19 @@ const RF = {
       const competition = form.competition ? form.competition.value.trim() : '';
       const now = new Date().toISOString();
 
+      // Asegura que el parcial de la distancia total esté en splits
+      function finalizeSplits(r) {
+        const splits = Object.assign({}, r.splits);
+        const total = r.time != null ? r.time : (splits[r.distance] != null ? splits[r.distance] : null);
+        if (total != null && splits[r.distance] == null) {
+          splits[r.distance] = total;
+        }
+        return { splits, total };
+      }
+
       if (existing) {
-        // Editar: actualizar el result existente
         const r = reps[0];
+        const { splits, total } = finalizeSplits(r);
         const updated = {
           date: dateVal,
           tipo,
@@ -211,31 +218,33 @@ const RF = {
           start: r.start,
           series: r.series || undefined,
           repetition: r.repetition || undefined,
-          time: r.time != null ? r.time : (r.splits[r.distance] != null ? r.splits[r.distance] : null),
-          splits: r.splits,
+          time: total,
+          splits,
           notes: r.notes || ''
         };
         const idx = results.findIndex(x => x.id === existing.id);
         if (idx >= 0) results[idx] = Object.assign({}, results[idx], updated);
       } else {
-        // Nuevo: añadir N results
-        const added = reps.map((r, idx) => ({
-          id: newId(),
-          date: dateVal,
-          sessionId: sessionId || null,
-          tipo,
-          competition: tipo === 'competition' ? competition : undefined,
-          poolLength: r.poolLength,
-          distance: r.distance,
-          style: r.style,
-          start: r.start,
-          series: r.series || undefined,
-          repetition: r.repetition || (idx + 1),
-          time: r.time != null ? r.time : (r.splits[r.distance] != null ? r.splits[r.distance] : null),
-          splits: r.splits,
-          notes: r.notes || '',
-          createdAt: now
-        }));
+        const added = reps.map((r, idx) => {
+          const { splits, total } = finalizeSplits(r);
+          return {
+            id: newId(),
+            date: dateVal,
+            sessionId: sessionId || null,
+            tipo,
+            competition: tipo === 'competition' ? competition : undefined,
+            poolLength: r.poolLength,
+            distance: r.distance,
+            style: r.style,
+            start: r.start,
+            series: r.series || undefined,
+            repetition: r.repetition || (idx + 1),
+            time: total,
+            splits,
+            notes: r.notes || '',
+            createdAt: now
+          };
+        });
         results.push(...added);
       }
 
