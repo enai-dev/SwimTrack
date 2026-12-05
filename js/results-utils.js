@@ -8,6 +8,10 @@ const STYLES = ['crol', 'mariposa', 'espalda', 'braza', 'estilos'];
 const STARTS = ['abajo', 'ponton'];
 const TIPOS = ['training', 'test', 'competition'];
 
+/* ----------------------------------------------------------------
+   SPLITS
+   ---------------------------------------------------------------- */
+
 function getSplitsForDistance(distance) {
   const d = Number(distance);
   return AVAILABLE_SPLITS.filter(s => s <= d);
@@ -35,6 +39,10 @@ function calculateSectors(splits) {
   }
   return sectors;
 }
+
+/* ----------------------------------------------------------------
+   NORMALIZACIÓN Y FORMATO
+   ---------------------------------------------------------------- */
 
 function normalizeStyle(style) {
   if (!style) return '';
@@ -70,7 +78,7 @@ function getDisplayTipo(tipo) {
   return tipo || '—';
 }
 
-/* Formatea segundos a "M:SS.cc" o "SS.cc" */
+/* Formatea segundos (número) a "M:SS.cc" o "SS.cc" para mostrar. */
 function formatTime(seconds) {
   if (seconds == null || isNaN(seconds)) return '—';
   const s = Number(seconds);
@@ -80,15 +88,33 @@ function formatTime(seconds) {
   return `${m}:${rest.padStart(5, '0')}`;
 }
 
-/* Formatea una clave de sector "15-25" a "15–25 m" */
+/* Formatea una clave de sector "15-25" a "15–25 m". */
 function formatSectorKey(key) {
   if (!key) return '';
   return String(key).replace('-', '–') + ' m';
 }
 
-/* ================================================================
+/* Parsea "M:SS.cc", "SS.cc" o "SS" a segundos (número).
+   Devuelve null si no es válido. */
+function parseTimeInput(value) {
+  if (value == null) return null;
+  const str = String(value).trim().replace(',', '.');
+  if (!str) return null;
+  if (str.includes(':')) {
+    const parts = str.split(':');
+    if (parts.length !== 2) return null;
+    const min = Number(parts[0]);
+    const sec = Number(parts[1]);
+    if (isNaN(min) || isNaN(sec)) return null;
+    return Number((min * 60 + sec).toFixed(2));
+  }
+  const n = Number(str);
+  return isNaN(n) ? null : Number(n.toFixed(2));
+}
+
+/* ----------------------------------------------------------------
    RANKINGS
-   ================================================================ */
+   ---------------------------------------------------------------- */
 
 function calculateRankings(results) {
   const allReps = [];
@@ -254,19 +280,4 @@ function getAvailableFilters(rankings) {
     splitDistances: Array.from(splitDistances).sort((a, b) => a - b),
     sectorKeys: Array.from(sectorKeys).sort()
   };
-}
-/* Parsea "M:SS.cc" o "SS.cc" o "SS" a segundos (número). */
-function parseTimeInput(value) {
-  if (value == null) return null;
-  const str = String(value).trim().replace(',', '.');
-  if (!str) return null;
-  if (str.includes(':')) {
-    const [minPart, secPart] = str.split(':');
-    const min = Number(minPart) || 0;
-    const sec = Number(secPart) || 0;
-    if (isNaN(min) || isNaN(sec)) return null;
-    return Number((min * 60 + sec).toFixed(2));
-  }
-  const n = Number(str);
-  return isNaN(n) ? null : Number(n.toFixed(2));
 }
