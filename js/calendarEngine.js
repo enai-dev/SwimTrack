@@ -25,10 +25,17 @@ function overrideDate(w,d){
 
 function buildOverridesIndex(){
   const idx = {};
+  // 1) Base: sesiones de W, saltando las que tengan override hidden
   if (typeof W !== 'undefined' && Array.isArray(W)){
     W.forEach((week, w) => {
       week.forEach((s, d) => {
         if (!s) return;
+        const key = w + '-' + d;
+        const o = (typeof ov === 'object' && ov) ? ov[key] : null;
+        // Si hay override hidden, no mostrar nada en esa fecha
+        if (o && o.hidden) return;
+        // Si hay override normal, el default se sustituye abajo (no duplicar)
+        if (o) return;
         const date = overrideDate(w, d);
         const k = isoDate(date);
         if (!idx[k]) idx[k] = [];
@@ -36,16 +43,23 @@ function buildOverridesIndex(){
       });
     });
   }
+  // 2) Overrides visibles
   if (typeof ov === 'object' && ov){
     Object.keys(ov).forEach(key => {
       const [w,d] = key.split('-').map(Number);
       if (isNaN(w) || isNaN(d)) return;
+      const o = ov[key];
+      if (o.hidden) return; // oculto: no se muestra
       const date = overrideDate(w,d);
       const k = isoDate(date);
       if (!idx[k]) idx[k] = [];
-      idx[k] = idx[k].filter(x => !(x.kind === 'default' && x.w === w && x.d === d));
-      const o = ov[key];
-      idx[k].push({ kind:'override', key, w, d, title: o.t || 'Sesión', blocks: o.p || [] });
+      idx[k].push({
+        kind:'override', key, w, d,
+        title: o.t || 'Sesión',
+        blocks: o.p || [],
+        type: o.type,
+        notes: o.notes
+      });
     });
   }
   return idx;
@@ -388,29 +402,24 @@ function openForm({ date, mode, item }){
     renderCalendar();
   });
 
-  const delBtn = drawer.querySelector('#calDelete');
+ const delBtn = drawer.querySelector('#calDelete');
   if (delBtn){
-    delBtn.addEventListener('click', () => {
-      if (!confirm('¿Eliminar esta sesión?')) return;
+    delBtn.addEventListener('click', () => {        if (!confirm('¿Eliminar esta sesión?')) return;
       if (item.kind === 'session'){
         sessions = sessions.filter(x => x.id !== item.id);
       } else if (item.kind === 'override'){
-        delete ov[item.key];
-      } else if (item.kind === 'default'){
-        // borrar default: no se puede, se convierte en override vacío para "borrarla" visiblemente
-        // mejor: crear override con bloques vacíos no tiene sentido; en su lugar, no permitimos borrar default
-        // → convertimos a una "session" vacía no; simplemente avisamos
-        alert('Las sesiones del plan base no se pueden eliminar. Puedes editarlas o crear una nueva encima.');
-        return;
+        // Marcar como oculta en vez de borrar físicamente          ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });        } else if (item.kind === 'default'){
+        // Crear override oculto para "borrar" la sesión del plan base
+        ov[item.w + '-' + item.d] = { hidden: true };
       }
-      persist();
+      persist();  
       closeDrawer();
       renderCalendar();
     });
   }
 
   const restoreBtn = drawer.querySelector('#calRestore');
-  if (restoreBtn && item.kind === 'override'){
+  if (restoreBtn){
     restoreBtn.addEventListener('click', () => {
       if (!confirm('¿Restaurar la sesión original del plan?')) return;
       delete ov[item.key];
@@ -419,7 +428,6 @@ function openForm({ date, mode, item }){
       renderCalendar();
     });
   }
-
   mount(backdrop, drawer);
 }
 
