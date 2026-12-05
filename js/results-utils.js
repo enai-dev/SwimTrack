@@ -255,7 +255,7 @@ function getAvailableFilters(rankings) {
     sectorKeys: Array.from(sectorKeys).sort()
   };
 }
-ç/* Parsea "M:SS.cc" o "SS.cc" o "SS" a segundos (número). */
+/* Parsea "M:SS.cc" o "SS.cc" o "SS" a segundos (número). */
 function parseTimeInput(value) {
   if (value == null) return null;
   const str = String(value).trim().replace(',', '.');
