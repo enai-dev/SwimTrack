@@ -9,17 +9,17 @@ let ov = {};
 let sessions = [];
 let results = [];
 let persistTimer = null;
-
+let isPersisting = false;
 
 function configured() {
   return SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PEGA_AQUI") && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("PEGA_AQUI");
 }
 
 /* ---------- Serialización del plan ---------- */
-// Formato nuevo: { overrides: {...}, sessions: [...] }
+// Formato nuevo: { overrides: {...}, sessions: [...], results: [...] }
 // Formato viejo (legacy): objeto plano { "0-0": {...}, ... }
 function packPlan() {
-  return { overrides: ov, sessions,results };
+  return { overrides: ov, sessions, results };
 }
 
 function unpackPlan(plan) {
@@ -51,7 +51,7 @@ function localLoad() {
     const raw = localStorage.getItem(LOCAL_KEY);
     if (!raw) return;
     const parsed = JSON.parse(raw);
-    const { overrides, sessions: s,results:r } = unpackPlan(parsed);
+    const { overrides, sessions: s, results: r } = unpackPlan(parsed);
     ov = overrides;
     sessions = s;
     results = r;
@@ -112,10 +112,10 @@ async function pullCloud() {
     return;
   }
   if (data && data.plan && typeof data.plan === 'object') {
-    const { overrides, sessions: s,results:r  } = unpackPlan(data.plan);
+    const { overrides, sessions: s, results: r } = unpackPlan(data.plan);
     ov = overrides;
     sessions = s;
-    results = r;  
+    results = r;
     localSave();
     if (typeof render === 'function') render();
     if (typeof st === 'function') st('Planificación sincronizada con la nube');
@@ -133,6 +133,7 @@ async function persist() {
   if (typeof st === 'function') st('Guardando en la nube…');
   clearTimeout(persistTimer);
   persistTimer = setTimeout(async () => {
+    isPersisting = true;
     const { error } = await supabaseClient.from('swim_plans').upsert({
       user_id: currentUser.id,
       plan: packPlan(),
@@ -141,6 +142,8 @@ async function persist() {
     if (typeof st === 'function') {
       st(error ? 'Error al sincronizar. Tus cambios siguen guardados en este dispositivo.' : 'Guardado y sincronizado');
     }
+    // Ignorar el eco realtime durante 1.5s para que no sobrescriba el estado local
+    setTimeout(() => { isPersisting = false; }, 1500);
   }, 500);
 }
 
@@ -153,12 +156,14 @@ function subscribeRealtime(onAuthChange) {
     table: 'swim_plans',
     filter: 'user_id=eq.' + currentUser.id
   }, payload => {
+    // Ignorar el eco de nuestro propio persist()
+    if (isPersisting) return;
     const incoming = payload.new && payload.new.plan;
     if (!incoming) return;
-    const { overrides, sessions: s,results:r  } = unpackPlan(incoming);
+    const { overrides, sessions: s, results: r } = unpackPlan(incoming);
     ov = overrides;
     sessions = s;
-    results = r;  
+    results = r;
     localSave();
     if (typeof render === 'function') render();
     if (typeof st === 'function') st('Cambios recibidos desde otro dispositivo');
