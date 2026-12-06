@@ -249,6 +249,7 @@ function getAvailableFilters(rankings) {
   const styles = new Set();
   const poolLengths = new Set();
   const starts = new Set();
+  const sectorKeys = new Set();
 
   if (rankings?.splits) {
     Object.values(rankings.splits).forEach(c => {
@@ -262,22 +263,32 @@ function getAvailableFilters(rankings) {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
+      sectorKeys.add(c.sectorKey);
     });
   }
 
+  // Parciales: todos los disponibles (el usuario puede tener un 200 aunque no haya parciales de 200 todavía)
   const allSplits = AVAILABLE_SPLITS.slice();
 
+  // Sectores: los que existen en los datos + los "consecutivos" por si acaso
+  const dataSectors = Array.from(sectorKeys);
   const consecutiveSectors = [`0-${AVAILABLE_SPLITS[0]}`];
   for (let i = 0; i < AVAILABLE_SPLITS.length - 1; i++) {
     consecutiveSectors.push(`${AVAILABLE_SPLITS[i]}-${AVAILABLE_SPLITS[i + 1]}`);
   }
+  const allSectors = Array.from(new Set([...dataSectors, ...consecutiveSectors]))
+    .sort((a, b) => {
+      const aStart = Number(a.split('-')[0]);
+      const bStart = Number(b.split('-')[0]);
+      return aStart - bStart;
+    });
 
   return {
     styles: styles.size ? Array.from(styles) : ['crol', 'mariposa', 'espalda', 'braza', 'estilos'],
     poolLengths: poolLengths.size ? Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)) : ['25', '50'],
     starts: starts.size ? Array.from(starts) : ['abajo', 'ponton'],
     splitDistances: allSplits,
-    sectorKeys: consecutiveSectors
+    sectorKeys: allSectors
   };
 }
 /* Divide segundos en { min, sec } para inputs separados. */
