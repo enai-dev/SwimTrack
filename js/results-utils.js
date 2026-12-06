@@ -263,25 +263,22 @@ function getAvailableFilters(rankings) {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
-      sectorKeys.add(c.sectorKey);
+      sectorKeys.add(c.sectorKey);   // solo los que existen
     });
   }
 
   // Parciales: todos los disponibles (el usuario puede tener un 200 aunque no haya parciales de 200 todavía)
   const allSplits = AVAILABLE_SPLITS.slice();
 
-  // Sectores: los que existen en los datos + los "consecutivos" por si acaso
-  const dataSectors = Array.from(sectorKeys);
-  const consecutiveSectors = [`0-${AVAILABLE_SPLITS[0]}`];
-  for (let i = 0; i < AVAILABLE_SPLITS.length - 1; i++) {
-    consecutiveSectors.push(`${AVAILABLE_SPLITS[i]}-${AVAILABLE_SPLITS[i + 1]}`);
-  }
-  const allSectors = Array.from(new Set([...dataSectors, ...consecutiveSectors]))
-    .sort((a, b) => {
-      const aStart = Number(a.split('-')[0]);
-      const bStart = Number(b.split('-')[0]);
-      return aStart - bStart;
-    });
+  // Sectores: SOLO los que existen en los datos, ordenados por inicio
+  const allSectors = Array.from(sectorKeys).sort((a, b) => {
+    const aStart = Number(a.split('-')[0]);
+    const bStart = Number(b.split('-')[0]);
+    if (aStart !== bStart) return aStart - bStart;
+    const aEnd = Number(a.split('-')[1]);
+    const bEnd = Number(b.split('-')[1]);
+    return aEnd - bEnd;
+  });
 
   return {
     styles: styles.size ? Array.from(styles) : ['crol', 'mariposa', 'espalda', 'braza', 'estilos'],
