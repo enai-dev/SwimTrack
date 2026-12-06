@@ -276,7 +276,7 @@ function openDetail(date, s){
       <button type="button" class="primary" id="calEdit">Editar</button>
       <button type="button" id="calDup">Duplicar</button>
       <button type="button" id="calRegister">Registrar</button>
-      <button type="button" disabled title="Próximamente (Fase 3D)">Strava</button>
+      <button type="button" id="calSaveTpl">Plantilla</button>
     </div>`;
 
   drawer.innerHTML = html;
@@ -292,6 +292,20 @@ function openDetail(date, s){
     });
   }
   mount(backdrop, drawer);
+}
+
+const saveTplBtn = drawer.querySelector('#calSaveTpl');
+if (saveTplBtn) {
+  saveTplBtn.addEventListener('click', () => {
+    if (typeof saveSessionAsTemplate === 'function') {
+      saveSessionAsTemplate({
+        title: s.title,
+        type: s.type || 'training',
+        blocks: s.blocks || [],
+        notes: s.notes || ''
+      });
+    }
+  });
 }
 
 /* ---------- Formulario crear/editar/duplicar ---------- */

@@ -245,3 +245,6 @@
   .tpl-title { font-size: var(--fs-md); }
   .tpl-actions { flex-wrap: wrap; }
 }
+.cal-drawer-actions button:not(:disabled) {
+  cursor: pointer;
+}

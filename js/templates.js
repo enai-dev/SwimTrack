@@ -1,6 +1,7 @@
 /* ================================================================
    SWIMTRACK — Biblioteca de plantillas (Fase 4)
-   Render, filtros, buscador, crear, editar, duplicar, eliminar.
+   Render, filtros, buscador, crear, editar, duplicar, eliminar,
+   ver detalle, usar en calendario.
    ================================================================ */
 
 let tplState = {
@@ -17,7 +18,6 @@ function renderTemplates() {
   const tagFilter = document.getElementById('tplTagFilter');
   if (!grid) return;
 
-  // Poblar el filtro de tags con todas las tags existentes
   const allTags = new Set();
   (templates || []).forEach(t => (t.tags || []).forEach(tag => allTags.add(tag)));
   if (tagFilter) {
@@ -28,7 +28,6 @@ function renderTemplates() {
       ).join('');
   }
 
-  // Filtrar
   let list = (templates || []).slice();
   const q = tplState.search.trim().toLowerCase();
   if (q) {
@@ -40,7 +39,6 @@ function renderTemplates() {
   if (tplState.type) list = list.filter(t => t.type === tplState.type);
   if (tplState.tag) list = list.filter(t => (t.tags || []).includes(tplState.tag));
 
-  // Ordenar por fecha de creación descendente
   list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
   if (!list.length) {
@@ -76,25 +74,86 @@ function renderTemplates() {
     `;
   }).join('');
 
-  // Listeners
   grid.querySelectorAll('.tpl-card').forEach(card => {
     const id = card.dataset.id;
     const tpl = (templates || []).find(t => t.id === id);
     if (!tpl) return;
 
-    card.querySelector('[data-act="use"]').addEventListener('click', () => {
-      if (typeof useTemplateInCalendar === 'function') useTemplateInCalendar(tpl);
-      else alert('Función "Usar en calendario" llega en el siguiente paso.');
+    // Clic en la tarjeta (fuera de botones) → ver detalle
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.tpl-actions')) return;
+      openTemplateDetail(tpl);
     });
-    card.querySelector('[data-act="edit"]').addEventListener('click', () => openTemplateForm(tpl));
-    card.querySelector('[data-act="dup"]').addEventListener('click', () => duplicateTemplate(tpl));
-    card.querySelector('[data-act="del"]').addEventListener('click', () => {
+
+    card.querySelector('[data-act="use"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      useTemplateInCalendar(tpl);
+    });
+    card.querySelector('[data-act="edit"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openTemplateForm(tpl);
+    });
+    card.querySelector('[data-act="dup"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      duplicateTemplate(tpl);
+    });
+    card.querySelector('[data-act="del"]').addEventListener('click', (e) => {
+      e.stopPropagation();
       if (!confirm(`¿Eliminar la plantilla "${tpl.title}"?`)) return;
       templates = templates.filter(x => x.id !== id);
       persist();
       renderTemplates();
     });
   });
+}
+
+/* ============ Detalle de plantilla ============ */
+
+function openTemplateDetail(t) {
+  closeDrawer();
+  const { backdrop, drawer } = makeShell();
+
+  const metros = (t.blocks || []).reduce((a, b) => a + (Number(b[2]) || 0), 0);
+  const blocksHtml = (t.blocks || []).map(b => `
+    <div class="cal-block">
+      <b>${esc(b[0] || 'Bloque')}<span class="cal-block-m">${b[2] || 0} m</span></b>
+      <p>${esc(b[1] || '')}</p>
+    </div>
+  `).join('');
+
+  const tagsHtml = (t.tags || []).length
+    ? `<div class="tpl-tags" style="margin-top:8px">${(t.tags || []).map(tag => `<span class="tpl-tag">${esc(tag)}</span>`).join('')}</div>`
+    : '';
+
+  drawer.innerHTML = `
+    <div class="cal-drawer-head">
+      <div>
+        <div class="cal-drawer-date">${getDisplayTipo(t.type || 'training')}</div>
+        <h3 class="cal-drawer-title">${esc(t.title)}</h3>
+        <div class="cal-drawer-meta">
+          <span>${metros} m</span>
+          <span>·</span>
+          <span>${(t.blocks || []).length} bloques</span>
+        </div>
+        ${tagsHtml}
+      </div>
+      <button class="cal-drawer-close" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cal-drawer-body">
+      ${blocksHtml || '<div class="cal-note">Esta plantilla no tiene bloques todavía.</div>'}
+      ${t.notes ? `<div class="cal-note"><strong>Notas</strong>${esc(t.notes)}</div>` : ''}
+    </div>
+    <div class="cal-drawer-actions">
+      <button type="button" class="primary" id="tplDetailUse">Usar en calendario</button>
+      <button type="button" id="tplDetailEdit">Editar</button>
+    </div>
+  `;
+
+  drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
+  drawer.querySelector('#tplDetailUse').addEventListener('click', () => useTemplateInCalendar(t));
+  drawer.querySelector('#tplDetailEdit').addEventListener('click', () => openTemplateForm(t));
+
+  mount(backdrop, drawer);
 }
 
 /* ============ Crear / editar ============ */
@@ -131,7 +190,7 @@ function openTemplateForm(existing) {
       <div class="cal-field"><span>Etiquetas</span>
         <div id="tplTagList" class="tpl-field-tags"></div>
         <div style="display:flex;gap:6px;margin-top:6px">
-          <input type="text" id="tplTagInput" class="cal-field-input" placeholder="Añadir etiqueta…" style="flex:1;font:inherit;font-size:var(--fs-sm);background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r-sm);padding:8px 10px">
+          <input type="text" id="tplTagInput" placeholder="Añadir etiqueta…" style="flex:1;font:inherit;font-size:var(--fs-sm);background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r-sm);padding:8px 10px">
           <button type="button" class="cal-add-block" id="tplTagAdd" style="margin:0;padding:8px 12px">+</button>
         </div>
       </div>
@@ -225,6 +284,55 @@ function openTemplateForm(existing) {
   mount(backdrop, drawer);
 }
 
+/* ============ Usar en calendario ============ */
+
+function useTemplateInCalendar(t) {
+  closeDrawer();
+  const { backdrop, drawer } = makeShell();
+  const today = isoDate(new Date());
+
+  drawer.innerHTML = `
+    <div class="cal-drawer-head">
+      <div>
+        <div class="cal-drawer-date">Añadir al calendario</div>
+        <h3 class="cal-drawer-title">${esc(t.title)}</h3>
+      </div>
+      <button class="cal-drawer-close" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <form class="cal-form" id="tplUseForm">
+      <label class="cal-field"><span>Fecha</span><input type="date" name="date" value="${today}" required></label>
+      <p class="cal-hint" style="margin:0">Se creará una sesión en la fecha elegida con los bloques de esta plantilla.</p>
+      <div class="cal-form-actions">
+        <button type="submit" class="primary">Añadir</button>
+        <button type="button" id="tplUseCancel">Cancelar</button>
+      </div>
+    </form>
+  `;
+
+  drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
+  drawer.querySelector('#tplUseCancel').addEventListener('click', closeDrawer);
+  drawer.querySelector('#tplUseForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const dateVal = e.target.date.value;
+    const newSession = {
+      id: newId(),
+      date: dateVal,
+      type: t.type || 'training',
+      title: t.title,
+      blocks: (t.blocks || []).map(b => [b[0], b[1], b[2]]),
+      notes: t.notes || ''
+    };
+    sessions.push(newSession);
+    persist();
+    closeDrawer();
+    if (typeof renderCalendar === 'function') renderCalendar();
+    const hint = document.getElementById('st');
+    if (hint) hint.textContent = `Plantilla añadida el ${dateVal}`;
+  });
+
+  mount(backdrop, drawer);
+}
+
 /* ============ Duplicar ============ */
 
 function duplicateTemplate(t) {
@@ -239,6 +347,26 @@ function duplicateTemplate(t) {
   });
   persist();
   renderTemplates();
+}
+
+/* ============ Guardar una sesión como plantilla ============ */
+
+function saveSessionAsTemplate(session) {
+  if (!session) return;
+  const title = prompt('Nombre de la plantilla:', session.title || 'Plantilla');
+  if (!title) return;
+  templates.push({
+    id: newId(),
+    title: title.trim(),
+    type: session.type || 'training',
+    tags: [],
+    blocks: (session.blocks || []).map(b => [b[0], b[1], b[2]]),
+    notes: session.notes || '',
+    createdAt: new Date().toISOString()
+  });
+  persist();
+  renderTemplates();
+  alert('Plantilla guardada en la biblioteca.');
 }
 
 /* ============ Init ============ */
