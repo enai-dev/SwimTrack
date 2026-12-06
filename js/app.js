@@ -11,6 +11,7 @@ function showPage(name) {
   if (title) title.textContent = pageNames[name] || "Inicio";
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (name === 'analysis' && typeof initAnalysis === 'function') initAnalysis();
+  if (name === 'sessions' && typeof renderTemplates === 'function') renderTemplates();
 }
 
 function setAuthMessage(message) {
