@@ -1,14 +1,17 @@
 /* ================================================================
-   SWIMTRACK — Results utilities (sin "base", parciales libres)
+   SWIMTRACK — Results utilities
+   Sectores por bases (15, 25, 35, 50, 100, 200) sin duplicados
+   y sin el tramo 0–totalDistance.
    ================================================================ */
 
 const AVAILABLE_SPLITS = [15, 25, 35, 50, 75, 100, 125, 150, 175, 200];
 const STYLES = ['crol', 'mariposa', 'espalda', 'braza', 'estilos'];
 const STARTS = ['abajo', 'ponton'];
 const TIPOS = ['training', 'test', 'competition'];
+const SECTOR_BASES = [15, 25, 35, 50, 100, 200];
 
 /* ----------------------------------------------------------------
-   SPLITS
+   SPLITS Y SECTORES
    ---------------------------------------------------------------- */
 
 function calculateSectors(splits) {
@@ -17,20 +20,33 @@ function calculateSectors(splits) {
     .filter(d => splits[d] != null && !isNaN(splits[d]))
     .sort((a, b) => a - b);
 
+  if (!distances.length) return {};
+
+  const totalDistance = distances[distances.length - 1];
   const sectors = {};
-  for (let i = 0; i < distances.length; i++) {
-    const currentDistance = distances[i];
-    const currentTime = Number(splits[currentDistance]);
-    if (i === 0) {
-      sectors[`0-${currentDistance}`] = currentTime;
-    } else {
-      const previousDistance = distances[i - 1];
-      const previousTime = Number(splits[previousDistance]);
-      sectors[`${previousDistance}-${currentDistance}`] = Number(
-        (currentTime - previousTime).toFixed(2)
-      );
+
+  const t = (d) => splits[d] != null ? Number(splits[d]) : null;
+
+  SECTOR_BASES.forEach(base => {
+    const points = [0];
+    for (let x = base; x < totalDistance; x += base) points.push(x);
+    if (points[points.length - 1] !== totalDistance) points.push(totalDistance);
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+      const key = `${a}-${b}`;
+      if (sectors[key] != null) continue;
+      const ta = a === 0 ? 0 : t(a);
+      const tb = t(b);
+      if (ta == null || tb == null) continue;
+      sectors[key] = Number((tb - ta).toFixed(2));
     }
-  }
+  });
+
+  // Eliminar el sector que coincide con la distancia total (es el tiempo total, no un sector)
+  delete sectors[`0-${totalDistance}`];
+
   return sectors;
 }
 
@@ -229,22 +245,13 @@ function checkTop3Positions(rep, rankings) {
 }
 
 /* ----------------------------------------------------------------
-   FILTROS: solo lo que existe para la combinación activa
+   FILTROS: parciales universales, sectores solo los de la combinación
    ---------------------------------------------------------------- */
 
-/* Filtros para la vista de TOPS:
-   - styles, poolLengths, starts: de todos los datos.
-   - splitDistances: solo los parciales que existen para
-     style + poolLength + start seleccionados (si hay filtro; si no, todos).
-   - sectorKeys: solo los sectores que existen para
-     style + poolLength + start + (si hay) splitDistance.
-   - Así los sectores de 200 libre no se mezclan con los de 50 mariposa.
-*/
 function getAvailableFilters(rankings, active = {}) {
   const styles = new Set();
   const poolLengths = new Set();
   const starts = new Set();
-  const splitDistances = new Set();
   const sectorKeys = new Set();
 
   const matchesStyle = (style) => !active.style || normalizeStyle(style) === normalizeStyle(active.style);
@@ -256,9 +263,6 @@ function getAvailableFilters(rankings, active = {}) {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
-      if (matchesStyle(c.style) && matchesPool(c.poolLength) && matchesStart(c.start)) {
-        splitDistances.add(Number(c.splitDistance));
-      }
     });
   }
   if (rankings?.sectors) {
@@ -283,7 +287,7 @@ function getAvailableFilters(rankings, active = {}) {
     styles: Array.from(styles).sort(),
     poolLengths: Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)),
     starts: Array.from(starts).sort(),
-    splitDistances: Array.from(splitDistances).sort((a, b) => a - b),
+    splitDistances: AVAILABLE_SPLITS.slice(),
     sectorKeys: Array.from(sectorKeys).sort(sortSectors)
   };
 }
