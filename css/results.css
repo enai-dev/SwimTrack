@@ -247,3 +247,446 @@
   border-color: var(--l);
   color: var(--l);
 }
+/* ============ Fase 5: Campeonatos ============ */
+.champ-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 2px 24px;
+}
+
+.champ-card {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--sh-xs);
+  transition: all var(--dur-base) var(--ease-out);
+}
+.champ-card:hover {
+  box-shadow: var(--sh-md);
+  border-color: var(--bd-strong);
+}
+
+.champ-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.champ-name {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--tx);
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.champ-name::before {
+  content: "🏁";
+  font-size: 16px;
+}
+.champ-meta {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.champ-meta span {
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+.champ-pruebas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--bd);
+  padding-top: 12px;
+}
+.champ-prueba {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 6px;
+  border-radius: var(--r-sm);
+  transition: background var(--dur-fast) ease;
+}
+.champ-prueba:hover {
+  background: var(--bg);
+}
+.champ-prueba-name {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.champ-prueba-name .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ac);
+  flex-shrink: 0;
+}
+.champ-prueba-meta {
+  font-size: 10px;
+  color: var(--mu);
+  font-weight: 600;
+}
+.champ-prueba-time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ac);
+  letter-spacing: -0.02em;
+}
+
+.champ-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bd);
+}
+.champ-btn {
+  flex: 1;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  padding: 10px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.champ-btn:hover {
+  background: var(--card);
+  border-color: var(--ac);
+  color: var(--ac);
+  transform: translateY(-1px);
+}
+.champ-btn.primary {
+  background: var(--ac);
+  color: #fff;
+  border-color: var(--ac);
+  box-shadow: var(--sh-glow);
+}
+.champ-btn.primary:hover {
+  background: var(--ac-hover);
+  border-color: var(--ac-hover);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+/* Detalle del campeonato (drawer) */
+.champ-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.champ-detail-prueba {
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  background: var(--bg);
+}
+.champ-detail-prueba-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.champ-detail-prueba-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--tx);
+}
+.champ-detail-prueba-time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--ac);
+  letter-spacing: -0.02em;
+}
+.champ-detail-prueba-meta {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  margin-bottom: 8px;
+}
+.champ-detail-section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--bd);
+}
+.champ-detail-section b {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 850;
+  color: var(--ac);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.champ-detail-section span {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--tx);
+  margin: 0 8px 4px 0;
+  padding: 3px 8px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-xs);
+}
+.champ-detail-prueba-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+@media (max-width: 680px) {
+  .champ-card { padding: 16px; }
+  .champ-card-head { flex-direction: column; gap: 8px; }
+  .champ-prueba { grid-template-columns: 1fr auto; gap: 8px; }
+  .champ-prueba-meta { display: none; }
+  .champ-card-actions { flex-direction: column; }
+}
+
+/* ============ Comparación de campeonatos ============ */
+.cmp-selectors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cmp-summary {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+  align-items: center;
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.cmp-summary-col {
+  min-width: 0;
+}
+.cmp-summary-name {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--tx);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-summary-date {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+.cmp-summary-count {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  margin-top: 4px;
+}
+
+.cmp-summary-total {
+  text-align: center;
+  padding: 0 12px;
+  border-left: 1px solid var(--bd);
+  border-right: 1px solid var(--bd);
+}
+.cmp-summary-total-value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.cmp-summary-total-label {
+  font-size: 9px;
+  font-weight: 850;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 4px;
+}
+.cmp-summary-breakdown {
+  font-size: 10px;
+  color: var(--mu);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.cmp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.cmp-row {
+  border-top: 1px solid var(--bd);
+  padding-top: 12px;
+}
+.cmp-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.cmp-row-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--tx);
+}
+.cmp-row-diff {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cmp-bar-row {
+  display: grid;
+  grid-template-columns: 20px 1fr 70px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.cmp-bar-label {
+  font-size: 10px;
+  font-weight: 850;
+  color: var(--mu);
+  text-transform: uppercase;
+}
+.cmp-bar-track {
+  position: relative;
+  height: 20px;
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.cmp-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: var(--r-sm);
+  transition: width 0.6s var(--ease-out);
+}
+.cmp-bar.a { background: color-mix(in srgb, var(--ac) 30%, var(--card)); }
+.cmp-bar.b { background: var(--ac); }
+.cmp-bar.a.worse { background: color-mix(in srgb, var(--l) 30%, var(--card)); }
+.cmp-bar.b.worse { background: var(--l); }
+.cmp-bar-time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--tx);
+  text-align: right;
+  letter-spacing: -0.02em;
+}
+
+.cmp-detail {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bd);
+}
+.cmp-detail-section {
+  margin-bottom: 14px;
+}
+.cmp-detail-section b {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 850;
+  color: var(--ac);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+.cmp-detail-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: var(--fs-xs);
+  border-bottom: 1px dashed var(--bd);
+}
+.cmp-detail-row:last-child {
+  border-bottom: 0;
+}
+.cmp-detail-label {
+  font-weight: 700;
+  color: var(--mu);
+}
+.cmp-detail-val {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--tx);
+}
+.cmp-detail-arrow {
+  color: var(--mu-soft);
+  font-size: 10px;
+}
+.cmp-detail-diff {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  text-align: right;
+  letter-spacing: -0.02em;
+  min-width: 60px;
+}
+.cmp-detail-empty {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  font-style: italic;
+}
+
+.cmp-chart {
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  margin-top: 8px;
+}
+
+@media (max-width: 680px) {
+  .cmp-selectors {
+    grid-template-columns: 1fr;
+  }
+  .cmp-summary {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .cmp-summary-total {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--bd);
+    border-bottom: 1px solid var(--bd);
+    padding: 10px 0;
+  }
+  .cmp-bar-row {
+    grid-template-columns: 18px 1fr 60px;
+  }
+  .cmp-detail-row {
+    grid-template-columns: 55px 1fr auto 1fr auto;
+    font-size: 10px;
+  }
+}

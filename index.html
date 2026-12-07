@@ -201,9 +201,9 @@
             <p>Plantillas reutilizables para tu calendario.</p>
           </div>
           <button class="cal-today-btn" id="tplNew" type="button">+ Nueva plantilla</button>
-          </div>
+        </div>
 
-          <div class="tpl-filters">
+        <div class="tpl-filters">
           <input type="text" id="tplSearch" class="tpl-search" placeholder="Buscar por título o tag…">
           <select id="tplTypeFilter" class="tpl-select">
             <option value="">Todos los tipos</option>
@@ -236,6 +236,7 @@
         <div class="an-tabs" role="tablist">
           <button class="an-tab" data-an-tab="charts" type="button" role="tab" aria-selected="false">Gráficos</button>
           <button class="an-tab active" data-an-tab="perf" type="button" role="tab" aria-selected="true">Mejores performances</button>
+          <button class="an-tab" data-an-tab="champs" type="button" role="tab" aria-selected="false">Campeonatos</button>
         </div>
 
         <!-- Pestaña: Gráficos (placeholder) -->
@@ -278,7 +279,7 @@
               <div class="an-filters" id="anHistFilters"></div>
               <div class="an-table-wrap">
                 <table class="an-table" id="anHistTable">
-                 <thead>
+                  <thead>
                     <tr>
                       <th>Fecha</th>
                       <th>Tipo</th>
@@ -297,6 +298,19 @@
               <div class="an-empty" id="anHistEmpty" hidden>No hay resultados todavía. Pulsa "+ Nuevo resultado" para añadir el primero.</div>
             </div>
           </div>
+        </div>
+
+        <!-- Pestaña: Campeonatos -->
+        <div class="an-panel" id="anChamps" hidden>
+          <div class="an-section-heading">
+            <div>
+              <span class="section-kicker">COMPETICIONES</span>
+              <h3>Campeonatos</h3>
+            </div>
+            <button class="cal-today-btn" id="champCompare" type="button">Comparar campeonatos</button>
+          </div>
+          <div class="champ-grid" id="champGrid"></div>
+          <div class="an-empty" id="champEmpty" hidden>No hay campeonatos registrados. Registra resultados con tipo "Competición" para verlos aquí.</div>
         </div>
       </section>
 
