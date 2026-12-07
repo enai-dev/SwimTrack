@@ -8,7 +8,8 @@ let anState = {
   topFilters: { style: '', poolLength: '', start: '', splitDistance: '', sectorKey: '' },
   histFilters: { tipo: '', style: '', poolLength: '', start: '' },
   histSort: 'date-desc',
-  histExpanded: new Set()
+  histExpanded: new Set(),
+  topInitialized: false
 };
 
 function getRankingsCached() {
@@ -121,18 +122,23 @@ function renderTops() {
     });
   });
 
-  // Buscar la categoría según los filtros actuales
+  // Buscar la categoría según los filtros actuales (sin sobrescribir filtros)
   let category;
-  const hasExplicitSplit = isSplit && anState.topFilters.splitDistance;
-  const hasExplicitSector = !isSplit && anState.topFilters.sectorKey;
-
   if (isSplit) {
     if (anState.topFilters.splitDistance && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
       const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-split-${anState.topFilters.splitDistance}`;
       category = rankings.splits[k];
     }
-    // Solo auto-elegir si NO hay filtro explícito de parcial
-    if (!category && !hasExplicitSplit) {
+  } else {
+    if (anState.topFilters.sectorKey && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
+      const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-sector-${anState.topFilters.sectorKey}`;
+      category = rankings.sectors[k];
+    }
+  }
+
+  // Auto-elegir SOLO la primera vez, cuando el usuario aún no ha tocado filtros
+  if (!anState.topInitialized && !category) {
+    if (isSplit) {
       const firstKey = Object.keys(rankings.splits).sort()[0];
       if (firstKey) {
         category = rankings.splits[firstKey];
@@ -141,13 +147,7 @@ function renderTops() {
         anState.topFilters.start = category.start;
         anState.topFilters.splitDistance = String(category.splitDistance);
       }
-    }
-  } else {
-    if (anState.topFilters.sectorKey && anState.topFilters.style && anState.topFilters.poolLength && anState.topFilters.start) {
-      const k = `${normalizeStyle(anState.topFilters.style)}-${anState.topFilters.poolLength}-${anState.topFilters.start}-sector-${anState.topFilters.sectorKey}`;
-      category = rankings.sectors[k];
-    }
-    if (!category && !hasExplicitSector) {
+    } else {
       const firstKey = Object.keys(rankings.sectors).sort()[0];
       if (firstKey) {
         category = rankings.sectors[firstKey];
@@ -157,6 +157,13 @@ function renderTops() {
         anState.topFilters.sectorKey = category.sectorKey;
       }
     }
+    anState.topInitialized = true;
+  }
+
+  if (!category || !category.reps.length) {
+    listEl.innerHTML = '<div class="an-empty">Aún no hay resultados registrados para esta combinación. Registra tiempos para ver tus tops.</div>';
+    // Mantener los filtros como están (no sobrescribir)
+    return;
   }
 
   if (!category || !category.reps.length) {
