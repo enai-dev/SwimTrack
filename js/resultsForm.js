@@ -1,6 +1,6 @@
 /* ================================================================
    SWIMTRACK — Formulario de registro de resultados
-   Drawer con repeticiones dinámicas. Tiempo en dos campos (min : seg).
+   Parciales libres (distancia + tiempo), tiempo total, repeticiones.
    ================================================================ */
 
 const RF = {
@@ -66,20 +66,26 @@ const RF = {
     function renderRep(r, i) {
       const card = document.createElement('div');
       card.className = 'rf-rep';
-      const splits = getSplitsForDistance(r.distance);
 
-      const splitInputs = splits.map(s => {
-        const t = splitTime(r.splits[s] != null ? r.splits[s] : null);
+      // Parciales ordenados por distancia
+      const splitEntries = Object.entries(r.splits || {})
+        .map(([d, t]) => [Number(d), Number(t)])
+        .sort((a, b) => a[0] - b[0]);
+
+      const splitRows = splitEntries.map(([d, t]) => {
+        const tm = splitTime(t);
         return `
-          <label class="rf-split">
-            <input type="checkbox" data-split="${s}" ${r.splits[s] != null ? 'checked' : ''}>
-            <span>${s} m</span>
+          <div class="rf-split-row" data-split-row="${d}">
+            <select class="rf-split-dist">
+              ${AVAILABLE_SPLITS.map(s => `<option value="${s}" ${s === d ? 'selected' : ''}>${s} m</option>`).join('')}
+            </select>
             <span class="rf-split-time">
-              <input type="number" inputmode="numeric" min="0" placeholder="min" data-split-min="${s}" value="${t.min}">
+              <input type="number" inputmode="numeric" min="0" placeholder="min" class="rf-split-min" value="${tm.min}">
               <span>:</span>
-              <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="seg" data-split-sec="${s}" value="${t.sec}">
+              <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="seg" class="rf-split-sec" value="${tm.sec}">
             </span>
-          </label>
+            <button type="button" class="rf-split-rm" title="Quitar">✕</button>
+          </div>
         `;
       }).join('');
 
@@ -120,7 +126,10 @@ const RF = {
           <label class="cal-field"><span>Serie</span><input type="number" min="1" data-f="series" value="${r.series||''}"></label>
           <label class="cal-field"><span>Repetición (nº)</span><input type="number" min="1" data-f="repetition" value="${r.repetition||''}"></label>
         </div>
-        <div class="cal-field"><span>Parciales (tiempo acumulado)</span><div class="rf-splits">${splitInputs}</div></div>
+        <div class="cal-field"><span>Parciales (tiempo acumulado)</span>
+          <div class="rf-splits" id="rfSplits-${i}">${splitRows || '<div class="rf-split-empty">Sin parciales. Añade uno si quieres comparar sectores.</div>'}</div>
+          <button type="button" class="cal-add-block" data-add-split="${i}">+ Añadir parcial</button>
+        </div>
         <label class="cal-field"><span>Tiempo total</span>
           <div class="rf-time">
             <input type="number" inputmode="numeric" min="0" placeholder="min" data-f="time-min" value="${total.min}">
@@ -140,19 +149,12 @@ const RF = {
         });
       }
 
-      // Campos de texto / select normales
+      // Selects / inputs normales
       card.querySelectorAll('[data-f]').forEach(el => {
         el.addEventListener('change', () => {
           const f = el.dataset.f;
           if (f === 'distance' || f === 'poolLength' || f === 'series' || f === 'repetition') {
             r[f] = el.value === '' ? null : Number(el.value);
-            if (f === 'distance') {
-              const allowed = getSplitsForDistance(r.distance);
-              Object.keys(r.splits).forEach(k => {
-                if (!allowed.includes(Number(k))) delete r.splits[k];
-              });
-              renderReps();
-            }
           } else if (f === 'time-min' || f === 'time-sec') {
             const minEl = card.querySelector('[data-f="time-min"]');
             const secEl = card.querySelector('[data-f="time-sec"]');
@@ -163,47 +165,57 @@ const RF = {
         });
       });
 
-      // Checkboxes de parciales
-      card.querySelectorAll('[data-split]').forEach(cb => {
-        cb.addEventListener('change', () => {
-          const s = Number(cb.dataset.split);
-          if (cb.checked) {
-            r.splits[s] = r.splits[s] != null ? r.splits[s] : 0;
-          } else {
-            delete r.splits[s];
-          }
+      // Añadir parcial
+      const addBtn = card.querySelector('[data-add-split]');
+      if (addBtn) {
+        addBtn.addEventListener('click', () => {
+          // Sugerir la siguiente distancia libre (múltiplo de 25 o la distancia total)
+          const used = Object.keys(r.splits || {}).map(Number);
+          const candidates = AVAILABLE_SPLITS.filter(s => !used.includes(s));
+          const next = candidates[0] || r.distance;
+          r.splits[next] = r.splits[next] != null ? r.splits[next] : 0;
           renderReps();
         });
-      });
+      }
 
-      // Inputs min/seg de parciales
-      card.querySelectorAll('[data-split-min]').forEach(inp => {
-        inp.addEventListener('input', () => {
-          const s = Number(inp.dataset.splitMin);
-          const minEl = card.querySelector(`[data-split-min="${s}"]`);
-          const secEl = card.querySelector(`[data-split-sec="${s}"]`);
-          const v = combineTime(minEl.value, secEl.value);
-          if (v == null) delete r.splits[s];
-          else r.splits[s] = v;
+      // Filas de parciales: cambiar distancia, tiempo, borrar
+      card.querySelectorAll('.rf-split-row').forEach(row => {
+        const oldDist = Number(row.dataset.splitRow);
+        const distSel = row.querySelector('.rf-split-dist');
+        const minInp = row.querySelector('.rf-split-min');
+        const secInp = row.querySelector('.rf-split-sec');
+        const rmBtn = row.querySelector('.rf-split-rm');
+
+        distSel.addEventListener('change', () => {
+          const newDist = Number(distSel.value);
+          if (newDist === oldDist) return;
+          const v = r.splits[oldDist];
+          delete r.splits[oldDist];
+          r.splits[newDist] = v != null ? v : 0;
+          renderReps();
         });
-      });
-      card.querySelectorAll('[data-split-sec]').forEach(inp => {
-        inp.addEventListener('input', () => {
-          const s = Number(inp.dataset.splitSec);
-          const minEl = card.querySelector(`[data-split-min="${s}"]`);
-          const secEl = card.querySelector(`[data-split-sec="${s}"]`);
-          const v = combineTime(minEl.value, secEl.value);
-          if (v == null) delete r.splits[s];
-          else r.splits[s] = v;
+        minInp.addEventListener('input', () => {
+          const v = combineTime(minInp.value, secInp.value);
+          if (v == null) delete r.splits[oldDist];
+          else r.splits[oldDist] = v;
+        });
+        secInp.addEventListener('input', () => {
+          const v = combineTime(minInp.value, secInp.value);
+          if (v == null) delete r.splits[oldDist];
+          else r.splits[oldDist] = v;
+        });
+        rmBtn.addEventListener('click', () => {
+          delete r.splits[oldDist];
+          renderReps();
         });
       });
 
       repsEl.appendChild(card);
     }
 
-    const addBtn = drawer.querySelector('#rfAddRep');
-    if (addBtn) {
-      addBtn.addEventListener('click', () => {
+    const addRepBtn = drawer.querySelector('#rfAddRep');
+    if (addRepBtn) {
+      addRepBtn.addEventListener('click', () => {
         reps.push(newRep());
         renderReps();
       });
@@ -225,10 +237,10 @@ const RF = {
       const competition = form.competition ? form.competition.value.trim() : '';
       const now = new Date().toISOString();
 
-      // Asegura que el parcial de la distancia total esté en splits
       function finalizeSplits(r) {
         const splits = Object.assign({}, r.splits);
         const total = r.time != null ? r.time : (splits[r.distance] != null ? splits[r.distance] : null);
+        // El parcial de la distancia total siempre está
         if (total != null && splits[r.distance] == null) {
           splits[r.distance] = total;
         }

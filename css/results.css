@@ -150,3 +150,76 @@
 .an-row-btn:hover{background:var(--card);border-color:var(--ac);color:var(--ac)}
 .an-row-btn.danger{color:var(--l)}
 .an-row-btn.danger:hover{background:color-mix(in srgb,var(--l) 8%,var(--bg));border-color:var(--l);color:var(--l)}
+
+.rf-split-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 32px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.rf-split-dist {
+  font: inherit;
+  font-size: var(--fs-sm);
+  background: var(--card);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  padding: 7px 8px;
+}
+.rf-split-dist:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px var(--ac-soft);
+}
+.rf-split-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rf-split-time input {
+  width: 70px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  background: var(--card);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-sm);
+  padding: 7px 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+.rf-split-time input:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px var(--ac-soft);
+}
+.rf-split-time span {
+  color: var(--mu);
+  font-weight: 700;
+}
+.rf-split-rm {
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--l);
+  border-radius: var(--r-sm);
+  width: 32px;
+  height: 34px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.rf-split-rm:hover {
+  background: color-mix(in srgb, var(--l) 8%, var(--bg));
+  border-color: var(--l);
+}
+.rf-split-empty {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  padding: 6px 0;
+}
+
+@media (max-width: 680px) {
+  .rf-split-row {
+    grid-template-columns: 70px 1fr 30px;
+  }
+}

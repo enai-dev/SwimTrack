@@ -1,6 +1,5 @@
 /* ================================================================
-   SWIMTRACK — Results utilities
-   Portado de la app de Expo (utils/calculations, splits, rankings).
+   SWIMTRACK — Results utilities (sin "base", parciales libres)
    ================================================================ */
 
 const AVAILABLE_SPLITS = [15, 25, 35, 50, 75, 100, 125, 150, 175, 200];
@@ -11,11 +10,6 @@ const TIPOS = ['training', 'test', 'competition'];
 /* ----------------------------------------------------------------
    SPLITS
    ---------------------------------------------------------------- */
-
-function getSplitsForDistance(distance) {
-  const d = Number(distance);
-  return AVAILABLE_SPLITS.filter(s => s <= d);
-}
 
 function calculateSectors(splits) {
   const distances = Object.keys(splits)
@@ -92,20 +86,19 @@ function formatSectorKey(key) {
   return String(key).replace('-', '–') + ' m';
 }
 
-function parseTimeInput(value) {
-  if (value == null) return null;
-  const str = String(value).trim().replace(',', '.');
-  if (!str) return null;
-  if (str.includes(':')) {
-    const parts = str.split(':');
-    if (parts.length !== 2) return null;
-    const min = Number(parts[0]);
-    const sec = Number(parts[1]);
-    if (isNaN(min) || isNaN(sec)) return null;
-    return Number((min * 60 + sec).toFixed(2));
-  }
-  const n = Number(str);
-  return isNaN(n) ? null : Number(n.toFixed(2));
+function splitTime(seconds) {
+  if (seconds == null || isNaN(seconds)) return { min: '', sec: '' };
+  const s = Number(seconds);
+  const min = Math.floor(s / 60);
+  const sec = Number((s - min * 60).toFixed(2));
+  return { min: min || '', sec: sec || '' };
+}
+
+function combineTime(min, sec) {
+  const m = Number(min) || 0;
+  const s = Number(sec) || 0;
+  if (!m && !s) return null;
+  return Number((m * 60 + s).toFixed(2));
 }
 
 /* ----------------------------------------------------------------
@@ -203,16 +196,6 @@ function calculateRankings(results) {
   return rankings;
 }
 
-function getTop10Splits(rankings, style, poolLength, start, splitDistance) {
-  const key = `${normalizeStyle(style)}-${poolLength}-${start}-split-${splitDistance}`;
-  return rankings?.splits?.[key]?.reps?.slice(0, 10) || [];
-}
-
-function getTop10Sectors(rankings, style, poolLength, start, sectorKey) {
-  const key = `${normalizeStyle(style)}-${poolLength}-${start}-sector-${sectorKey}`;
-  return rankings?.sectors?.[key]?.reps?.slice(0, 10) || [];
-}
-
 function checkTop3Positions(rep, rankings) {
   if (!rankings || !rep) return null;
   const normalizedStyle = normalizeStyle(rep.style);
@@ -245,17 +228,37 @@ function checkTop3Positions(rep, rankings) {
   return positions;
 }
 
-function getAvailableFilters(rankings) {
+/* ----------------------------------------------------------------
+   FILTROS: solo lo que existe para la combinación activa
+   ---------------------------------------------------------------- */
+
+/* Filtros para la vista de TOPS:
+   - styles, poolLengths, starts: de todos los datos.
+   - splitDistances: solo los parciales que existen para
+     style + poolLength + start seleccionados (si hay filtro; si no, todos).
+   - sectorKeys: solo los sectores que existen para
+     style + poolLength + start + (si hay) splitDistance.
+   - Así los sectores de 200 libre no se mezclan con los de 50 mariposa.
+*/
+function getAvailableFilters(rankings, active = {}) {
   const styles = new Set();
   const poolLengths = new Set();
   const starts = new Set();
+  const splitDistances = new Set();
   const sectorKeys = new Set();
+
+  const matchesStyle = (style) => !active.style || normalizeStyle(style) === normalizeStyle(active.style);
+  const matchesPool = (pool) => !active.poolLength || String(pool) === String(active.poolLength);
+  const matchesStart = (start) => !active.start || start === active.start;
 
   if (rankings?.splits) {
     Object.values(rankings.splits).forEach(c => {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
+      if (matchesStyle(c.style) && matchesPool(c.poolLength) && matchesStart(c.start)) {
+        splitDistances.add(Number(c.splitDistance));
+      }
     });
   }
   if (rankings?.sectors) {
@@ -263,44 +266,24 @@ function getAvailableFilters(rankings) {
       styles.add(normalizeStyle(c.style));
       poolLengths.add(String(c.poolLength));
       starts.add(c.start);
-      sectorKeys.add(c.sectorKey);   // solo los que existen
+      if (matchesStyle(c.style) && matchesPool(c.poolLength) && matchesStart(c.start)) {
+        sectorKeys.add(c.sectorKey);
+      }
     });
   }
 
-  // Parciales: todos los disponibles (el usuario puede tener un 200 aunque no haya parciales de 200 todavía)
-  const allSplits = AVAILABLE_SPLITS.slice();
-
-  // Sectores: SOLO los que existen en los datos, ordenados por inicio
-  const allSectors = Array.from(sectorKeys).sort((a, b) => {
+  const sortSectors = (a, b) => {
     const aStart = Number(a.split('-')[0]);
     const bStart = Number(b.split('-')[0]);
     if (aStart !== bStart) return aStart - bStart;
-    const aEnd = Number(a.split('-')[1]);
-    const bEnd = Number(b.split('-')[1]);
-    return aEnd - bEnd;
-  });
+    return Number(a.split('-')[1]) - Number(b.split('-')[1]);
+  };
 
   return {
-    styles: styles.size ? Array.from(styles) : ['crol', 'mariposa', 'espalda', 'braza', 'estilos'],
-    poolLengths: poolLengths.size ? Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)) : ['25', '50'],
-    starts: starts.size ? Array.from(starts) : ['abajo', 'ponton'],
-    splitDistances: allSplits,
-    sectorKeys: allSectors
+    styles: Array.from(styles).sort(),
+    poolLengths: Array.from(poolLengths).sort((a, b) => Number(a) - Number(b)),
+    starts: Array.from(starts).sort(),
+    splitDistances: Array.from(splitDistances).sort((a, b) => a - b),
+    sectorKeys: Array.from(sectorKeys).sort(sortSectors)
   };
-}
-/* Divide segundos en { min, sec } para inputs separados. */
-function splitTime(seconds) {
-  if (seconds == null || isNaN(seconds)) return { min: '', sec: '' };
-  const s = Number(seconds);
-  const min = Math.floor(s / 60);
-  const sec = Number((s - min * 60).toFixed(2));
-  return { min: min || '', sec: sec || '' };
-}
-
-/* Combina minutos y segundos en segundos totales. */
-function combineTime(min, sec) {
-  const m = Number(min) || 0;
-  const s = Number(sec) || 0;
-  if (!m && !s) return null;
-  return Number((m * 60 + s).toFixed(2));
 }
