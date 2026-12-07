@@ -243,11 +243,11 @@ function openList(date, items){
   mount(backdrop, drawer);
 }
 
-function openDetail(date, s){
+function openDetail(date, s) {
   closeDrawer();
   const { backdrop, drawer } = makeShell();
   const blocks = s.blocks || [];
-  const totalM = blocks.reduce((a,b)=>a+(+b[2]||0),0);
+  const totalM = blocks.reduce((a, b) => a + (+b[2] || 0), 0);
 
   let html = `
     <div class="cal-drawer-head">
@@ -261,15 +261,26 @@ function openDetail(date, s){
     <div class="cal-drawer-body">
   `;
   blocks.forEach(b => {
-    html += `<div class="cal-block"><b>${esc(b[0])}<span class="cal-block-m">${b[2]||0} m</span></b><p>${esc(b[1]||'')}</p></div>`;
+    html += `<div class="cal-block"><b>${esc(b[0])}<span class="cal-block-m">${b[2] || 0} m</span></b><p>${esc(b[1] || '')}</p></div>`;
   });
 
-  if (s.kind !== 'session'){
-    const why = (typeof WHY !== 'undefined' && WHY[Math.floor(s.w/4)]) ? WHY[Math.floor(s.w/4)][s.d] : null;
+  if (s.kind !== 'session') {
+    const why = (typeof WHY !== 'undefined' && WHY[Math.floor(s.w / 4)]) ? WHY[Math.floor(s.w / 4)][s.d] : null;
     if (why) html += `<div class="cal-note"><strong>Por qué:</strong> ${esc(why)}</div>`;
     if (typeof REG !== 'undefined' && REG[s.d]) html += `<div class="cal-note"><strong>Registra:</strong> ${esc(REG[s.d])}</div>`;
   }
   if (s.notes) html += `<div class="cal-note"><strong>Notas:</strong> ${esc(s.notes)}</div>`;
+
+  // Resultados vinculados a esta sesión
+  const linkedResults = s.kind === 'session'
+    ? (results || []).filter(r => r.sessionId === s.id)
+    : [];
+  if (linkedResults.length) {
+    html += `<div class="cal-block" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:14px">
+      <b style="color:var(--ac);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Resultados registrados</b>
+      <div id="calLinkedResults"></div>
+    </div>`;
+  }
 
   html += `</div>
     <div class="cal-drawer-actions">
@@ -285,12 +296,60 @@ function openDetail(date, s){
   drawer.querySelector('#calDup').addEventListener('click', () => {
     openForm({ date: isoDate(date), mode: 'dup', item: s });
   });
+
   const regBtn = drawer.querySelector('#calRegister');
   if (regBtn) {
     regBtn.addEventListener('click', () => {
       RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
     });
   }
+
+  const saveTplBtn = drawer.querySelector('#calSaveTpl');
+  if (saveTplBtn) {
+    saveTplBtn.addEventListener('click', () => {
+      if (typeof saveSessionAsTemplate === 'function') {
+        saveSessionAsTemplate({
+          title: s.title,
+          type: s.type || 'training',
+          blocks: s.blocks || [],
+          notes: s.notes || ''
+        });
+      }
+    });
+  }
+
+  // Renderizar results vinculados (con editar / eliminar)
+  const linkedEl = drawer.querySelector('#calLinkedResults');
+  if (linkedEl) {
+    linkedResults.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'cal-list-item';
+      row.innerHTML = `
+        <div class="cal-list-title">${esc(getDisplayTipo(r.tipo))} · ${r.distance} m ${esc(getDisplayStyle(r.style))}</div>
+        <div class="cal-list-meta">${formatTime(r.time)} · ${esc(getDisplayStart(r.start))}${r.poolLength ? ' · Piscina ' + r.poolLength + ' m' : ''}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <button type="button" class="cal-row-btn" data-edit="${r.id}">✎ Editar</button>
+          <button type="button" class="cal-row-btn danger" data-del="${r.id}">✕ Eliminar</button>
+        </div>
+      `;
+      row.querySelector('[data-edit]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeDrawer();
+        if (typeof RF !== 'undefined') RF.open({ resultId: r.id });
+      });
+      row.querySelector('[data-del]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!confirm('¿Eliminar este resultado?')) return;
+        results = results.filter(x => x.id !== r.id);
+        persist();
+        closeDrawer();
+        if (typeof renderCalendar === 'function') renderCalendar();
+        if (typeof renderResultsTable === 'function') renderResultsTable();
+      });
+      linkedEl.appendChild(row);
+    });
+  }
+
   mount(backdrop, drawer);
 }
 

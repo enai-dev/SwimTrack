@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://zbsigeeywciqguftounw.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_KEjgQ3srsoxMM-0MNEaRmQ_dMGARYBP";
-const LOCAL_KEY = "natacion_12_semanas_plan_v1";
+const LOCAL_KEY_BASE = "natacion_12_semanas_plan_v1";
 
 let supabaseClient = null;
 let currentUser = null;
@@ -16,9 +16,12 @@ function configured() {
   return SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("PEGA_AQUI") && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("PEGA_AQUI");
 }
 
+/* Clave de localStorage por usuario (evita mezclar cuentas) */
+function localKey() {
+  return currentUser ? `${LOCAL_KEY_BASE}_${currentUser.id}` : LOCAL_KEY_BASE;
+}
+
 /* ---------- Serialización del plan ---------- */
-// Formato nuevo: { overrides: {...}, sessions: [...], results: [...] }
-// Formato viejo (legacy): objeto plano { "0-0": {...}, ... }
 function packPlan() {
   return { overrides: ov, sessions, results, templates };
 }
@@ -42,7 +45,7 @@ function unpackPlan(plan) {
 /* ---------- Persistencia local ---------- */
 function localSave() {
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(packPlan()));
+    localStorage.setItem(localKey(), JSON.stringify(packPlan()));
   } catch (e) {
     if (typeof st === 'function') st('No se pudo guardar en este dispositivo');
   }
@@ -50,8 +53,14 @@ function localSave() {
 
 function localLoad() {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
-    if (!raw) return;
+    const raw = localStorage.getItem(localKey());
+    if (!raw) {
+      ov = {};
+      sessions = [];
+      results = [];
+      templates = [];
+      return;
+    }
     const parsed = JSON.parse(raw);
     const { overrides, sessions: s, results: r, templates: t } = unpackPlan(parsed);
     ov = overrides;
@@ -84,6 +93,7 @@ async function initSupabaseAuth(onAuthChange) {
   const session = data.session;
   if (session) {
     currentUser = session.user;
+    localLoad(); // recargar con el user_id ya conocido
     if (typeof onAuthChange === 'function') onAuthChange(currentUser);
     await pullCloud();
     subscribeRealtime(onAuthChange);
@@ -94,6 +104,7 @@ async function initSupabaseAuth(onAuthChange) {
   supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
     if (newSession && (!currentUser || currentUser.id !== newSession.user.id)) {
       currentUser = newSession.user;
+      localLoad(); // recargar con el nuevo user_id
       if (typeof onAuthChange === 'function') onAuthChange(currentUser);
       await pullCloud();
       subscribeRealtime(onAuthChange);
@@ -123,6 +134,7 @@ async function pullCloud() {
     templates = t;
     localSave();
     if (typeof render === 'function') render();
+    if (typeof renderTemplates === 'function') renderTemplates();
     if (typeof st === 'function') st('Planificación sincronizada con la nube');
   } else {
     await persist();
@@ -147,7 +159,6 @@ async function persist() {
     if (typeof st === 'function') {
       st(error ? 'Error al sincronizar. Tus cambios siguen guardados en este dispositivo.' : 'Guardado y sincronizado');
     }
-    // Ignorar el eco realtime durante 1.5s para que no sobrescriba el estado local
     setTimeout(() => { isPersisting = false; }, 1500);
   }, 500);
 }
@@ -161,8 +172,7 @@ function subscribeRealtime(onAuthChange) {
     table: 'swim_plans',
     filter: 'user_id=eq.' + currentUser.id
   }, payload => {
-    // Ignorar el eco de nuestro propio persist()
-    if (isPersisting) return;
+    if (isPersisting) return; // ignorar el eco de nuestro propio persist()
     const incoming = payload.new && payload.new.plan;
     if (!incoming) return;
     const { overrides, sessions: s, results: r, templates: t } = unpackPlan(incoming);
@@ -172,6 +182,7 @@ function subscribeRealtime(onAuthChange) {
     templates = t;
     localSave();
     if (typeof render === 'function') render();
+    if (typeof renderTemplates === 'function') renderTemplates();
     if (typeof st === 'function') st('Cambios recibidos desde otro dispositivo');
   }).subscribe();
 }
