@@ -690,3 +690,111 @@
     font-size: 10px;
   }
 }
+
+/* ============ Flujo de competición ============ */
+.cmp-flow-progress {
+  margin-bottom: 14px;
+}
+.cmp-flow-progress-bar {
+  height: 6px;
+  background: var(--bg);
+  border-radius: var(--r-full);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.cmp-flow-progress-fill {
+  height: 100%;
+  background: var(--ac-gradient);
+  border-radius: var(--r-full);
+  transition: width 0.4s var(--ease-out);
+}
+.cmp-flow-progress-text {
+  font-size: 10px;
+  font-weight: 750;
+  color: var(--mu);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.cmp-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--bd);
+  padding-bottom: 12px;
+}
+.cmp-flow-prueba {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+.cmp-flow-prueba:hover {
+  background: var(--bg);
+}
+.cmp-flow-prueba.current {
+  background: var(--ac-soft);
+  border-color: var(--ac);
+}
+.cmp-flow-prueba.saved .cmp-flow-prueba-idx {
+  background: var(--green);
+  color: #fff;
+}
+.cmp-flow-prueba-idx {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--mu);
+  font-size: 10px;
+  font-weight: 800;
+}
+.cmp-flow-prueba-name {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-flow-prueba-time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ac);
+}
+
+.cmp-flow-current {
+  background: var(--bg);
+  border-radius: var(--r-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cmp-flow-current-head {
+  margin-bottom: 4px;
+}
+.cmp-flow-current-title {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--tx);
+  letter-spacing: -0.02em;
+}
+.cmp-flow-current-meta {
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  margin-top: 2px;
+}

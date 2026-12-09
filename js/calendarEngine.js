@@ -1,12 +1,15 @@
-/* ============ Calendario — Fase 2B ============ */
+/* ============ Calendario — Fase 2B + 4 + 5 ============ */
 /* Render por meses/semanas. Crea/edita/duplica/mueve/elimina sesiones.
-   Legacy (W+ov) y sessions conviven. results queda para Fase 3. */
+   Competiciones con pruebas + flujo guiado. */
 
 const CAL_START = new Date(2026, 10, 30); // lunes 30 nov 2026
 const DAY_MS = 86400000;
 
 const md = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
-// Formatea en LOCAL, no en UTC (evita el desfase de un día)
+const sameDay = (a,b) => md(a).getTime() === md(b).getTime();
+const fmtDayShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const fmtMonthYear = d => d.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+const fmtFull = d => d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 const isoDate = d => {
   const x = md(d);
   const y = x.getFullYear();
@@ -14,16 +17,9 @@ const isoDate = d => {
   const day = String(x.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 };
-const sameDay = (a,b) => md(a).getTime() === md(b).getTime();
-const fmtDayShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
-const fmtMonthYear = d => d.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
-const fmtFull = d => d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
-
 
 const WD = ['L','M','X','J','V','S','D'];
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-const tot = s => (s && Array.isArray(s[1])) ? s[1].reduce((a,i)=>a+(+i[2]||0),0) : 0;
 
 function overrideDate(w,d){
   const x = new Date(CAL_START);
@@ -33,7 +29,6 @@ function overrideDate(w,d){
 
 function buildOverridesIndex(){
   const idx = {};
-  // Solo overrides del usuario. W no se pinta (es el plan personal del autor).
   if (typeof ov === 'object' && ov){
     Object.keys(ov).forEach(key => {
       const [w,d] = key.split('-').map(Number);
@@ -206,7 +201,6 @@ function openDay(date, items){
     openDetail(date, items[0]);
     return;
   }
-  // varias sesiones: lista + botón nueva
   openList(date, items);
 }
 
@@ -243,11 +237,16 @@ function openList(date, items){
   mount(backdrop, drawer);
 }
 
-function openDetail(date, s) {
+function openDetail(date, s){
   closeDrawer();
   const { backdrop, drawer } = makeShell();
   const blocks = s.blocks || [];
-  const totalM = blocks.reduce((a, b) => a + (+b[2] || 0), 0);
+  const totalM = blocks.reduce((a,b)=>a+(+b[2]||0),0);
+
+  // Resultados vinculados a esta sesión
+  const linkedResults = s.kind === 'session'
+    ? (results || []).filter(r => r.sessionId === s.id)
+    : [];
 
   let html = `
     <div class="cal-drawer-head">
@@ -260,22 +259,28 @@ function openDetail(date, s) {
     </div>
     <div class="cal-drawer-body">
   `;
+
   blocks.forEach(b => {
-    html += `<div class="cal-block"><b>${esc(b[0])}<span class="cal-block-m">${b[2] || 0} m</span></b><p>${esc(b[1] || '')}</p></div>`;
+    html += `<div class="cal-block"><b>${esc(b[0])}<span class="cal-block-m">${b[2]||0} m</span></b><p>${esc(b[1]||'')}</p></div>`;
   });
 
-  if (s.kind !== 'session') {
-    const why = (typeof WHY !== 'undefined' && WHY[Math.floor(s.w / 4)]) ? WHY[Math.floor(s.w / 4)][s.d] : null;
+  // Si es competición con pruebas, mostrar lista de pruebas
+  if (s.type === 'competition' && Array.isArray(s.pruebas) && s.pruebas.length){
+    html += `<div class="cal-block" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:14px">
+      <b>Pruebas · ${s.pruebas.length}</b>
+      <div>${s.pruebas.map(p => `<div class="cal-list-meta" style="padding:4px 0">${p.distance} m ${getDisplayStyle(p.style)} · ${getDisplayStart(p.start)}</div>`).join('')}</div>
+    </div>`;
+  }
+
+  if (s.kind !== 'session'){
+    const why = (typeof WHY !== 'undefined' && WHY[Math.floor(s.w/4)]) ? WHY[Math.floor(s.w/4)][s.d] : null;
     if (why) html += `<div class="cal-note"><strong>Por qué:</strong> ${esc(why)}</div>`;
     if (typeof REG !== 'undefined' && REG[s.d]) html += `<div class="cal-note"><strong>Registra:</strong> ${esc(REG[s.d])}</div>`;
   }
   if (s.notes) html += `<div class="cal-note"><strong>Notas:</strong> ${esc(s.notes)}</div>`;
 
-  // Resultados vinculados a esta sesión
-  const linkedResults = s.kind === 'session'
-    ? (results || []).filter(r => r.sessionId === s.id)
-    : [];
-  if (linkedResults.length) {
+  // Resultados vinculados
+  if (linkedResults.length){
     html += `<div class="cal-block" style="border-top:1px solid var(--bd);padding-top:14px;margin-top:14px">
       <b style="color:var(--ac);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Resultados registrados</b>
       <div id="calLinkedResults"></div>
@@ -297,10 +302,15 @@ function openDetail(date, s) {
     openForm({ date: isoDate(date), mode: 'dup', item: s });
   });
 
+  // Botón Registrar: si es competición con pruebas, abrir flujo guiado
   const regBtn = drawer.querySelector('#calRegister');
   if (regBtn) {
     regBtn.addEventListener('click', () => {
-      RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
+      if (s.type === 'competition' && s.pruebas && s.pruebas.length && typeof CompetitionFlow !== 'undefined') {
+        CompetitionFlow.open(s);
+      } else {
+        RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
+      }
     });
   }
 
@@ -318,7 +328,6 @@ function openDetail(date, s) {
     });
   }
 
-  // Renderizar results vinculados (con editar / eliminar)
   const linkedEl = drawer.querySelector('#calLinkedResults');
   if (linkedEl) {
     linkedResults.forEach(r => {
@@ -353,20 +362,6 @@ function openDetail(date, s) {
   mount(backdrop, drawer);
 }
 
-const saveTplBtn = drawer.querySelector('#calSaveTpl');
-if (saveTplBtn) {
-  saveTplBtn.addEventListener('click', () => {
-    if (typeof saveSessionAsTemplate === 'function') {
-      saveSessionAsTemplate({
-        title: s.title,
-        type: s.type || 'training',
-        blocks: s.blocks || [],
-        notes: s.notes || ''
-      });
-    }
-  });
-}
-
 /* ---------- Formulario crear/editar/duplicar ---------- */
 
 function openForm({ date, mode, item }){
@@ -380,6 +375,11 @@ function openForm({ date, mode, item }){
   const initialType = item && item.type ? item.type : 'training';
   const initialBlocks = item && item.blocks ? item.blocks.map(b => [b[0], b[1], b[2]]) : [['Principal','',0]];
   const initialNotes = item && item.notes ? item.notes : '';
+  const initialPruebas = (item && Array.isArray(item.pruebas)) ? item.pruebas.map(p => ({ distance: p.distance, style: p.style, start: p.start })) : [];
+  const initialCompetition = item && item.competition ? item.competition : '';
+  const initialPool = item && item.poolLength ? item.poolLength : 25;
+
+  let pruebas = initialPruebas.slice();
 
   let html = `
     <div class="cal-drawer-head">
@@ -407,7 +407,23 @@ function openForm({ date, mode, item }){
         <option value="competition"${initialType==='competition'?' selected':''}>Competición</option>
       </select>
     </label>
-    <div class="cal-field"><span>Bloques</span><div id="calBlocks"></div>
+    <div class="cal-field rf-comp-field" id="compFields" ${initialType === 'competition' ? '' : 'hidden'}>
+      <span>Competición</span>
+      <input type="text" name="competition" placeholder="Nombre del campeonato" value="${esc(initialCompetition)}">
+      <span style="margin-top:8px">Piscina</span>
+      <select name="poolLength">
+        <option value="25" ${initialPool==25?'selected':''}>25 m</option>
+        <option value="50" ${initialPool==50?'selected':''}>50 m (olímpica)</option>
+      </select>
+    </div>
+    <div class="cal-field" id="pruebasField" ${initialType === 'competition' ? '' : 'hidden'}>
+      <span>Pruebas</span>
+      <div id="calPruebasList"></div>
+      <button type="button" class="cal-add-block" id="calAddPrueba">+ Añadir prueba</button>
+    </div>
+    <div class="cal-field" id="blocksField" ${initialType === 'competition' ? 'hidden' : ''}>
+      <span>Bloques</span>
+      <div id="calBlocks"></div>
       <button type="button" class="cal-add-block" id="calAddBlock">+ Añadir bloque</button>
     </div>
     <label class="cal-field"><span>Notas</span><textarea name="notes" rows="2">${esc(initialNotes)}</textarea></label>
@@ -423,8 +439,10 @@ function openForm({ date, mode, item }){
 
   drawer.innerHTML = html;
 
-  // render bloques
   const blocksEl = drawer.querySelector('#calBlocks');
+  const pruebasEl = drawer.querySelector('#calPruebasList');
+
+  // Bloques
   function addBlockRow(b){
     const row = document.createElement('div');
     row.className = 'cal-block-row';
@@ -438,9 +456,53 @@ function openForm({ date, mode, item }){
     blocksEl.appendChild(row);
   }
   initialBlocks.forEach(addBlockRow);
-  drawer.querySelector('#calAddBlock').addEventListener('click', () => addBlockRow(['','',0]));
 
-  // acciones
+  // Pruebas
+  function renderPruebas(){
+    pruebasEl.innerHTML = '';
+    pruebas.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'cal-block-row';
+      row.style.gridTemplateColumns = '1fr 1fr 1fr 36px';
+      row.innerHTML = `
+        <select class="blk-name prueba-dist">
+          ${[15,25,35,50,75,100,125,150,175,200].map(d => `<option value="${d}" ${p.distance==d?'selected':''}>${d} m</option>`).join('')}
+        </select>
+        <select class="blk-name prueba-style">
+          ${STYLES.map(s => `<option value="${s}" ${p.style===s?'selected':''}>${getDisplayStyle(s)}</option>`).join('')}
+        </select>
+        <select class="blk-name prueba-start">
+          <option value="abajo" ${p.start==='abajo'?'selected':''}>Desde abajo</option>
+          <option value="ponton" ${p.start==='ponton'?'selected':''}>Desde el pontón</option>
+        </select>
+        <button type="button" class="cal-rm-block" aria-label="Quitar">✕</button>
+      `;
+      row.querySelector('.prueba-dist').addEventListener('change', (e) => { pruebas[i].distance = Number(e.target.value); });
+      row.querySelector('.prueba-style').addEventListener('change', (e) => { pruebas[i].style = e.target.value; });
+      row.querySelector('.prueba-start').addEventListener('change', (e) => { pruebas[i].start = e.target.value; });
+      row.querySelector('.cal-rm-block').addEventListener('click', () => { pruebas.splice(i, 1); renderPruebas(); });
+      pruebasEl.appendChild(row);
+    });
+  }
+  renderPruebas();
+
+  const addBlockBtn = drawer.querySelector('#calAddBlock');
+  if (addBlockBtn) addBlockBtn.addEventListener('click', () => addBlockRow(['','',0]));
+  const addPruebaBtn = drawer.querySelector('#calAddPrueba');
+  if (addPruebaBtn) addPruebaBtn.addEventListener('click', () => {
+    pruebas.push({ distance: 50, style: 'crol', start: 'ponton' });
+    renderPruebas();
+  });
+
+  // Mostrar/ocultar campos según tipo
+  drawer.querySelector('[name="type"]').addEventListener('change', (e) => {
+    const isComp = e.target.value === 'competition';
+    drawer.querySelector('#compFields').hidden = !isComp;
+    drawer.querySelector('#pruebasField').hidden = !isComp;
+    drawer.querySelector('#blocksField').hidden = isComp;
+  });
+
+  // Acciones
   drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
   drawer.querySelector('#calCancel').addEventListener('click', closeDrawer);
 
@@ -457,18 +519,47 @@ function openForm({ date, mode, item }){
       r.querySelector('.blk-desc').value.trim(),
       +r.querySelector('.blk-m').value || 0
     ]);
+    const competition = type === 'competition' ? ((fd.get('competition') || title).trim()) : undefined;
+    const poolLength = type === 'competition' ? (Number(fd.get('poolLength')) || 25) : undefined;
+    const pruebasToSave = type === 'competition' ? pruebas.slice() : undefined;
 
     if (isNew || isDup){
-      const newSession = { id: newId(), date: dateVal, type, title, blocks, notes };
+      const newSession = {
+        id: newId(),
+        date: dateVal,
+        type,
+        title,
+        blocks: type === 'competition' ? [] : blocks,
+        notes
+      };
+      if (type === 'competition') {
+        newSession.competition = competition;
+        newSession.poolLength = poolLength;
+        newSession.pruebas = pruebasToSave;
+      }
       sessions.push(newSession);
     } else {
       if (item.kind === 'session'){
         const s = sessions.find(x => x.id === item.id);
-        if (s){ s.date = dateVal; s.type = type; s.title = title; s.blocks = blocks; s.notes = notes; }
+        if (s){
+          s.date = dateVal;
+          s.type = type;
+          s.title = title;
+          s.blocks = type === 'competition' ? [] : blocks;
+          s.notes = notes;
+          if (type === 'competition') {
+            s.competition = competition;
+            s.poolLength = poolLength;
+            s.pruebas = pruebasToSave;
+          } else {
+            delete s.competition;
+            delete s.poolLength;
+            delete s.pruebas;
+          }
+        }
       } else if (item.kind === 'override'){
         ov[item.key] = { t: title, p: blocks, type, notes };
       } else if (item.kind === 'default'){
-        // materializar como override
         ov[item.w + '-' + item.d] = { t: title, p: blocks, type, notes };
       }
     }
@@ -480,9 +571,7 @@ function openForm({ date, mode, item }){
   const delBtn = drawer.querySelector('#calDelete');
   if (delBtn){
     delBtn.addEventListener('click', () => {
-      const ok = confirm('¿Eliminar esta sesión?');
-      if (!ok) return;
-
+      if (!confirm('¿Eliminar esta sesión?')) return;
       if (item.kind === 'session'){
         sessions = sessions.filter(x => x.id !== item.id);
       } else if (item.kind === 'override'){
@@ -494,12 +583,10 @@ function openForm({ date, mode, item }){
       closeDrawer();
       renderCalendar();
     });
-  } else {
-    console.warn('[cal] No se encontró #calDelete');
   }
 
   const restoreBtn = drawer.querySelector('#calRestore');
-  if (restoreBtn){
+  if (restoreBtn && item.kind === 'override'){
     restoreBtn.addEventListener('click', () => {
       if (!confirm('¿Restaurar la sesión original del plan?')) return;
       delete ov[item.key];
@@ -508,6 +595,7 @@ function openForm({ date, mode, item }){
       renderCalendar();
     });
   }
+
   mount(backdrop, drawer);
 }
 
