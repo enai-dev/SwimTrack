@@ -1042,3 +1042,49 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ============ Menú de creación del día ============ */
+.cal-create-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  padding: 16px;
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.cal-create-btn:hover {
+  border-color: var(--ac);
+  background: var(--card-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--sh-md);
+}
+.cal-create-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--ac-soft);
+  color: var(--ac);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.cal-create-btn strong {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--tx);
+}
+.cal-create-btn small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--mu);
+  margin-top: 2px;
+}

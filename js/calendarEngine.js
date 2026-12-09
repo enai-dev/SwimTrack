@@ -194,7 +194,7 @@ function renderCalendar(){
 
 function openDay(date, items){
   if (!items || !items.length){
-    openForm({ date: isoDate(date), mode: 'new' });
+    openEmptyDay(date);
     return;
   }
   if (items.length === 1){
@@ -202,6 +202,47 @@ function openDay(date, items){
     return;
   }
   openList(date, items);
+}
+
+function openEmptyDay(date){
+  closeDrawer();
+  const { backdrop, drawer } = makeShell();
+  drawer.innerHTML = `
+    <div class="cal-drawer-head">
+      <div>
+        <div class="cal-drawer-date">${esc(fmtFull(date))}</div>
+        <h3 class="cal-drawer-title">Sin sesiones</h3>
+      </div>
+      <button class="cal-drawer-close" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cal-drawer-body">
+      <p class="cal-hint" style="margin:0 0 14px">¿Qué quieres crear para este día?</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button type="button" class="cal-create-btn" id="calCreateSession">
+          <span class="cal-create-icon">◈</span>
+          <span>
+            <strong>Nueva sesión</strong>
+            <small>Entrenamiento o test con bloques</small>
+          </span>
+        </button>
+        <button type="button" class="cal-create-btn" id="calCreateComp">
+          <span class="cal-create-icon">🏁</span>
+          <span>
+            <strong>Nueva competición</strong>
+            <small>Campeonato con pruebas</small>
+          </span>
+        </button>
+      </div>
+    </div>
+  `;
+  drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
+  drawer.querySelector('#calCreateSession').addEventListener('click', () => {
+    openForm({ date: isoDate(date), mode: 'new' });
+  });
+  drawer.querySelector('#calCreateComp').addEventListener('click', () => {
+    openCompetitionForm({ date: isoDate(date), mode: 'new' });
+  });
+  mount(backdrop, drawer);
 }
 
 function openList(date, items){
@@ -225,12 +266,14 @@ function openList(date, items){
     </div>`;
   });
   html += `</div>
-    <div class="cal-drawer-actions">
+    <div class="cal-drawer-actions" style="flex-direction:column;gap:8px">
       <button type="button" class="primary" id="calNewHere">+ Nueva sesión</button>
+      <button type="button" id="calNewCompHere">+ Nueva competición</button>
     </div>`;
   drawer.innerHTML = html;
   drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
   drawer.querySelector('#calNewHere').addEventListener('click', () => openForm({ date: isoDate(date), mode: 'new' }));
+  drawer.querySelector('#calNewCompHere').addEventListener('click', () => openCompetitionForm({ date: isoDate(date), mode: 'new' }));
   drawer.querySelectorAll('.cal-list-item').forEach(el => {
     el.addEventListener('click', () => openDetail(date, items[+el.dataset.idx]));
   });
@@ -404,7 +447,6 @@ function openForm({ date, mode, item }){
       <select name="type">
         <option value="training"${initialType==='training'?' selected':''}>Entrenamiento</option>
         <option value="test"${initialType==='test'?' selected':''}>Test</option>
-        <option value="competition"${initialType==='competition'?' selected':''}>Competición</option>
       </select>
     </label>
     <div class="cal-field rf-comp-field" id="compFields" ${initialType === 'competition' ? '' : 'hidden'}>
