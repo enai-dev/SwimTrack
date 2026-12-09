@@ -1,4 +1,4 @@
-const CACHE = 'natacion-plan-v43';
+const CACHE = 'natacion-plan-v45';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 // Instala y toma el control inmediatamente

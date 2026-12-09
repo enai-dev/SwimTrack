@@ -91,13 +91,17 @@
       </div>
 
       <!-- ============ HOME ============ -->
+      
       <section class="page active" id="homePage">
         <div class="welcome-card">
           <div class="welcome-content">
             <div class="welcome-eyebrow"><span class="live-dot"></span> TU ESPACIO DE ENTRENAMIENTO</div>
-            <h2>Entrena con intención.<br><span>Mejora cada día.</span></h2>
-            <p>Planifica tus sesiones, organiza tu semana y reúne tus herramientas deportivas en un solo lugar.</p>
-            <button class="primary-action" data-go="calendar">Abrir calendario <span>→</span></button>
+            <h2>Buenas, <span id="homeGreet">nadador</span>.<br><span>Tu progreso en un vistazo.</span></h2>
+            <p>Planifica, registra y analiza. Todo en un mismo lugar.</p>
+            <div class="welcome-actions">
+              <button class="primary-action" data-go="calendar">Abrir calendario <span>→</span></button>
+              <button class="secondary-action" id="homeNewResult" type="button">+ Nuevo resultado</button>
+            </div>
           </div>
           <div class="welcome-art" aria-hidden="true">
             <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
@@ -106,27 +110,23 @@
         </div>
 
         <div class="section-heading">
-          <div><span class="section-kicker">RESUMEN</span><h2>Tu planificación</h2></div>
+          <div><span class="section-kicker">RESUMEN</span><h2>Tu actividad</h2></div>
         </div>
-        <div class="overview-grid">
-          <article class="overview-card">
-            <div class="overview-icon cyan">▦</div>
-            <div class="overview-number">12 <small>semanas</small></div>
-            <div class="overview-label">Plan actual</div>
-            <div class="overview-note">Tu planificación de natación actual</div>
-          </article>
-          <article class="overview-card">
-            <div class="overview-icon purple">◷</div>
-            <div class="overview-number">3 <small>días / semana</small></div>
-            <div class="overview-label">Frecuencia</div>
-            <div class="overview-note">Lunes, miércoles y viernes</div>
-          </article>
-          <article class="overview-card">
-            <div class="overview-icon orange">↗</div>
-            <div class="overview-number">36 <small>sesiones</small></div>
-            <div class="overview-label">Sesiones previstas</div>
-            <div class="overview-note">En el calendario actual</div>
-          </article>
+        <div class="home-stats" id="homeStats"></div>
+
+        <div class="home-grid">
+          <div class="home-col">
+            <div class="section-heading">
+              <div><span class="section-kicker">PRÓXIMOS DÍAS</span><h2>Lo que viene</h2></div>
+            </div>
+            <div id="homeUpcoming"></div>
+          </div>
+          <div class="home-col">
+            <div class="section-heading">
+              <div><span class="section-kicker">RECIENTE</span><h2>Últimos resultados</h2></div>
+            </div>
+            <div id="homeRecent"></div>
+          </div>
         </div>
 
         <div class="section-heading quick-heading">
@@ -150,7 +150,7 @@
         <div class="home-bottom">
           <div class="tip-card">
             <div class="tip-icon">✦</div>
-            <div><strong>Un solo espacio. Todo tu entrenamiento.</strong><p>Estamos construyendo SwimTrack para que puedas gestionar distintas disciplinas y herramientas desde el mismo panel.</p></div>
+            <div><strong>Un solo espacio. Todo tu entrenamiento.</strong><p>Planifica sesiones, registra tiempos, analiza tus mejores marcas y compárate en campeonatos. Todo queda sincronizado entre tus dispositivos.</p></div>
           </div>
         </div>
       </section>
