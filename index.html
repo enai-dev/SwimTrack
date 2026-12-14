@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/views.css">
 <link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/pullups.css">
 <link rel="stylesheet" href="css/results.css">
 <link rel="stylesheet" href="css/templates.css">
 
@@ -321,8 +322,17 @@
         </div>
         <div class="integration-card">
           <div class="integration-symbol">↗</div>
-          <div class="integration-info"><span class="integration-tag">PRÓXIMAMENTE</span><h3>Dominadas</h3><p>Conecta tu aplicación de medición y seguimiento de dominadas con SwimTrack.</p></div>
-          <span class="integration-status">En preparación</span>
+          <div class="integration-info">
+            <span class="integration-tag">CONECTADO</span>
+            <h3>Dominadas</h3>
+            <p>Importa tus sesiones desde el archivo JSON que exporta tu app de dominadas.</p>
+            <div class="integration-actions">
+              <button type="button" class="integration-btn primary" id="pullupsImport">Importar archivo</button>
+              <button type="button" class="integration-btn" id="pullupsView">Ver sesiones</button>
+              <button type="button" class="integration-btn" id="pullupsOpenApp">Abrir app ↗</button>
+            </div>
+            <div class="integration-stats" id="pullupsStats">Sin sesiones importadas todavía.</div>
+          </div>
         </div>
         <div class="integration-note">La idea es que este apartado funcione como centro de aplicaciones: podrás acceder a tus herramientas sin mezclar sus datos ni perder su independencia.</div>
       </section>
@@ -349,6 +359,7 @@
 <script src="js/resultsTable.js"></script>
 <script src="js/templates.js"></script>
 <script src="js/competitionFlow.js"></script>
+<script src="js/pullups.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

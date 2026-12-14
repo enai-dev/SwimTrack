@@ -9,6 +9,7 @@ let ov = {};
 let sessions = [];
 let results = [];
 let templates = [];
+let pullups = [];
 let persistTimer = null;
 let isPersisting = false;
 
@@ -23,16 +24,16 @@ function localKey() {
 
 /* ---------- Serialización del plan ---------- */
 function packPlan() {
-  return { overrides: ov, sessions, results, templates };
+  return { overrides: ov, sessions, results, templates,pullups };
 }
 
 function unpackPlan(plan) {
   if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
-    return { overrides: {}, sessions: [], results: [], templates: [] };
+    return { overrides: {}, sessions: [], results: [], templates: [], pullups: [] };
   }
-  const hasNewShape = ('overrides' in plan) || ('sessions' in plan) || ('results' in plan) || ('templates' in plan);
+  const hasNewShape = ('overrides' in plan) || ('sessions' in plan) || ('results' in plan) || ('templates' in plan) || ('pullups' in plan);
   if (!hasNewShape) {
-    return { overrides: plan, sessions: [], results: [], templates: [] };
+    return { overrides: plan, sessions: [], results: [], templates: [], pullups: [] };
   }
   return {
     overrides: (plan.overrides && typeof plan.overrides === 'object' && !Array.isArray(plan.overrides)) ? plan.overrides : {},
@@ -62,11 +63,12 @@ function localLoad() {
       return;
     }
     const parsed = JSON.parse(raw);
-    const { overrides, sessions: s, results: r, templates: t } = unpackPlan(parsed);
+    const { overrides, sessions: s, results: r, templates: t, pullups: p } = unpackPlan(parsed);
     ov = overrides;
     sessions = s;
     results = r;
     templates = t;
+    pullups = p;
   } catch (e) {
     ov = {};
     sessions = [];
@@ -127,11 +129,12 @@ async function pullCloud() {
     return;
   }
   if (data && data.plan && typeof data.plan === 'object') {
-    const { overrides, sessions: s, results: r, templates: t } = unpackPlan(data.plan);
+    const { overrides, sessions: s, results: r, templates: t, pullups: p } = unpackPlan(data.plan);
     ov = overrides;
     sessions = s;
     results = r;
     templates = t;
+    pullups = p;
     localSave();
     if (typeof render === 'function') render();
     if (typeof renderTemplates === 'function') renderTemplates();
@@ -175,11 +178,12 @@ function subscribeRealtime(onAuthChange) {
     if (isPersisting) return; // ignorar el eco de nuestro propio persist()
     const incoming = payload.new && payload.new.plan;
     if (!incoming) return;
-    const { overrides, sessions: s, results: r, templates: t } = unpackPlan(incoming);
+    const { overrides, sessions: s, results: r, templates: t, pullups: p } = unpackPlan(incoming);
     ov = overrides;
     sessions = s;
     results = r;
     templates = t;
+    pullups = p;
     localSave();
     if (typeof render === 'function') render();
     if (typeof renderTemplates === 'function') renderTemplates();
