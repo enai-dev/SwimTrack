@@ -25,8 +25,6 @@ function initAnalysis() {
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-        document.getElementById('anCharts').hidden = anState.tab !== 'charts';
-        document.getElementById('anCharts').classList.toggle('active', anState.tab === 'charts');
         document.getElementById('anPerf').hidden = anState.tab !== 'perf';
         document.getElementById('anPerf').classList.toggle('active', anState.tab === 'perf');
         const champsEl = document.getElementById('anChamps');
