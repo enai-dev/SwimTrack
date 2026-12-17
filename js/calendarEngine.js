@@ -145,6 +145,29 @@ function renderCalendar(){
     const k = isoDate(d);
     const items = [].concat(ovIdx[k]||[], seIdx[k]||[]);
     const cell = document.createElement('button');
+
+    // Medalla: buscar el mejor top 3 de los results de este día
+    let medal = null;
+    if (typeof calculateRankings === 'function' && typeof checkTop3Positions === 'function' && (results||[]).length) {
+      const dayResults = (results || []).filter(r => r && r.date === k && r.time != null);
+      if (dayResults.length) {
+        const rankings = getRankingsCached ? getRankingsCached() : calculateRankings(results);
+        let bestPos = null;
+        dayResults.forEach(r => {
+          const pos = checkTop3Positions(r, rankings);
+          if (!pos) return;
+          const all = [...Object.values(pos.splits || {}), ...Object.values(pos.sectors || {})];
+          if (all.length) {
+            const min = Math.min(...all);
+            if (bestPos == null || min < bestPos) bestPos = min;
+          }
+        });
+        if (bestPos != null && bestPos <= 3) {
+          medal = bestPos === 1 ? 'gold' : bestPos === 2 ? 'silver' : 'bronze';
+        }
+      }
+    }
+
     cell.type = 'button';
     cell.className = 'cal-cell';
     if (calView === 'month' && d.getMonth() !== monthRef) cell.classList.add('is-out');
@@ -187,6 +210,13 @@ function renderCalendar(){
     } else {
       hint.textContent = 'Clic en un día para ver o crear sesiones. Clic en una sesión para editarla.';
     }
+  }
+  if (medal) {
+    cell.classList.add('has-medal');
+    const medalEl = document.createElement('span');
+    medalEl.className = 'cal-medal ' + medal;
+    medalEl.textContent = medal === 'gold' ? '1' : medal === 'silver' ? '2' : '3';
+    cell.appendChild(medalEl);
   }
 }
 
