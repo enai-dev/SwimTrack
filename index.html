@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Calendario de natación · 12 semanas</title>
+<title>SwimTrack — Tu entrenamiento de natación</title>
 
 <!-- Estilos -->
 <link rel="stylesheet" href="css/variables.css">
@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/views.css">
 <link rel="stylesheet" href="css/auth.css">
-<link rel="stylesheet" href="css/pullups.css">
 <link rel="stylesheet" href="css/results.css">
 <link rel="stylesheet" href="css/templates.css">
+<link rel="stylesheet" href="css/pullups.css">
 
 <!-- PWA -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -92,7 +92,6 @@
       </div>
 
       <!-- ============ HOME ============ -->
-      
       <section class="page active" id="homePage">
         <div class="welcome-card">
           <div class="welcome-content">
@@ -151,7 +150,7 @@
         <div class="home-bottom">
           <div class="tip-card">
             <div class="tip-icon">✦</div>
-            <div><strong>Un solo espacio. Todo tu entrenamiento.</strong><p>Planifica sesiones, registra tiempos, analiza tus mejores marcas y compárate en campeonatos. Todo queda sincronizado entre tus dispositivos.</p></div>
+            <div><strong>Un solo espacio. Todo tu entrenamiento.</strong><p>Planifica sesiones, registra tiempos, analiza tus mejores marcas y compárate en campeonatos. Todo sincronizado entre tus dispositivos.</p></div>
           </div>
         </div>
       </section>
@@ -162,7 +161,7 @@
           <div>
             <span class="section-kicker">PLANIFICACIÓN</span>
             <h2>Calendario de natación</h2>
-            <p>Tu planificación actual de 12 semanas.</p>
+            <p>Tu planificación de natación.</p>
           </div>
           <button class="cal-today-btn" id="calTodayBtn" type="button">Hoy</button>
         </div>
@@ -234,6 +233,11 @@
           <button class="cal-today-btn" id="anNewResult" type="button">+ Nuevo resultado</button>
         </div>
 
+        <div class="an-tabs" role="tablist">
+          <button class="an-tab active" data-an-tab="perf" type="button" role="tab" aria-selected="true">Mejores performances</button>
+          <button class="an-tab" data-an-tab="champs" type="button" role="tab" aria-selected="false">Campeonatos</button>
+        </div>
+
         <!-- Pestaña: Mejores performances -->
         <div class="an-panel active" id="anPerf">
           <div class="an-section-heading">
@@ -297,8 +301,13 @@
       <!-- ============ APLICACIONES ============ -->
       <section class="page" id="appsPage">
         <div class="page-intro">
-          <div><span class="section-kicker">TU ECOSISTEMA</span><h2>Aplicaciones</h2><p>Tus herramientas deportivas, conectadas en un mismo lugar.</p></div>
+          <div>
+            <span class="section-kicker">TU ECOSISTEMA</span>
+            <h2>Aplicaciones</h2>
+            <p>Tus herramientas deportivas, conectadas en un mismo lugar.</p>
+          </div>
         </div>
+
         <div class="integration-card">
           <div class="integration-symbol">↗</div>
           <div class="integration-info">
@@ -313,7 +322,8 @@
             <div class="integration-stats" id="pullupsStats">Sin sesiones importadas todavía.</div>
           </div>
         </div>
-        <div class="integration-note">La idea es que este apartado funcione como centro de aplicaciones: podrás acceder a tus herramientas sin mezclar sus datos ni perder su independencia.</div>
+
+        <div class="integration-note">Conecta tus herramientas deportivas y accede a ellas desde un mismo lugar. Cada aplicación mantiene sus propios datos.</div>
       </section>
 
     </div><!-- /app-main -->
