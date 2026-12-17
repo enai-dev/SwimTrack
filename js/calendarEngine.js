@@ -1,10 +1,8 @@
-/* ============ Calendario — Fase 2B + 4 + 5 ============ */
+/* ============ Calendario — Fase 2B + 4 + 5 + medallas ============ */
 /* Render por meses/semanas. Crea/edita/duplica/mueve/elimina sesiones.
-   Competiciones con pruebas + flujo guiado. */
+   Competiciones con pruebas + flujo guiado. Medallas top 3 en el calendario. */
 
-const CAL_START = new Date(2026, 10, 30); // lunes 30 nov 2026
-const DAY_MS = 86400000;
-
+const CAL_START = new Date(2026, 10, 30);
 const md = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
 const sameDay = (a,b) => md(a).getTime() === md(b).getTime();
 const fmtDayShort = d => d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
@@ -98,6 +96,37 @@ function startOfWeek(d){
 function startOfMonth(d){ const x = md(d); x.setDate(1); return x; }
 function endOfMonth(d){ const x = startOfMonth(d); x.setMonth(x.getMonth()+1); x.setDate(0); return x; }
 
+/* ---------- Cache de rankings para las medallas ---------- */
+let _calRankingsCache = null;
+let _calRankingsKey = '';
+function getCalRankings(){
+  const key = (results || []).length + '|' + (results || []).map(r => (r.id || '') + (r.time || '')).join(',');
+  if (_calRankingsKey === key && _calRankingsCache) return _calRankingsCache;
+  if (typeof calculateRankings !== 'function') return null;
+  _calRankingsCache = calculateRankings(results || []);
+  _calRankingsKey = key;
+  return _calRankingsCache;
+}
+
+function getBestMedalForDay(dayKey){
+  if (typeof checkTop3Positions !== 'function') return null;
+  const rankings = getCalRankings();
+  if (!rankings) return null;
+  const dayResults = (results || []).filter(r => r && r.date === dayKey && r.time != null);
+  if (!dayResults.length) return null;
+  let bestPos = null;
+  dayResults.forEach(r => {
+    const pos = checkTop3Positions(r, rankings);
+    if (!pos) return;
+    const all = [...Object.values(pos.splits || {}), ...Object.values(pos.sectors || {})];
+    if (!all.length) return;
+    const min = Math.min(...all);
+    if (bestPos == null || min < bestPos) bestPos = min;
+  });
+  if (bestPos == null || bestPos > 3) return null;
+  return bestPos === 1 ? 'gold' : bestPos === 2 ? 'silver' : 'bronze';
+}
+
 /* ---------- Render ---------- */
 
 function renderCalendar(){
@@ -145,29 +174,6 @@ function renderCalendar(){
     const k = isoDate(d);
     const items = [].concat(ovIdx[k]||[], seIdx[k]||[]);
     const cell = document.createElement('button');
-
-    // Medalla: buscar el mejor top 3 de los results de este día
-    let medal = null;
-    if (typeof calculateRankings === 'function' && typeof checkTop3Positions === 'function' && (results||[]).length) {
-      const dayResults = (results || []).filter(r => r && r.date === k && r.time != null);
-      if (dayResults.length) {
-        const rankings = getRankingsCached ? getRankingsCached() : calculateRankings(results);
-        let bestPos = null;
-        dayResults.forEach(r => {
-          const pos = checkTop3Positions(r, rankings);
-          if (!pos) return;
-          const all = [...Object.values(pos.splits || {}), ...Object.values(pos.sectors || {})];
-          if (all.length) {
-            const min = Math.min(...all);
-            if (bestPos == null || min < bestPos) bestPos = min;
-          }
-        });
-        if (bestPos != null && bestPos <= 3) {
-          medal = bestPos === 1 ? 'gold' : bestPos === 2 ? 'silver' : 'bronze';
-        }
-      }
-    }
-
     cell.type = 'button';
     cell.className = 'cal-cell';
     if (calView === 'month' && d.getMonth() !== monthRef) cell.classList.add('is-out');
@@ -197,6 +203,18 @@ function renderCalendar(){
       cell.innerHTML = numHtml + (pills || '<span class="cal-pill-meta">Sin sesiones</span>');
     }
 
+    // Medalla top 3 (solo en vista mes)
+    if (calView === 'month') {
+      const medal = getBestMedalForDay(k);
+      if (medal) {
+        cell.classList.add('has-medal');
+        const medalEl = document.createElement('span');
+        medalEl.className = 'cal-medal ' + medal;
+        medalEl.textContent = medal === 'gold' ? '1' : medal === 'silver' ? '2' : '3';
+        cell.appendChild(medalEl);
+      }
+    }
+
     cell.addEventListener('click', () => openDay(d, items));
     grid.appendChild(cell);
   });
@@ -211,26 +229,13 @@ function renderCalendar(){
       hint.textContent = 'Clic en un día para ver o crear sesiones. Clic en una sesión para editarla.';
     }
   }
-  if (medal) {
-    cell.classList.add('has-medal');
-    const medalEl = document.createElement('span');
-    medalEl.className = 'cal-medal ' + medal;
-    medalEl.textContent = medal === 'gold' ? '1' : medal === 'silver' ? '2' : '3';
-    cell.appendChild(medalEl);
-  }
 }
 
 /* ---------- Drawers ---------- */
 
 function openDay(date, items){
-  if (!items || !items.length){
-    openEmptyDay(date);
-    return;
-  }
-  if (items.length === 1){
-    openDetail(date, items[0]);
-    return;
-  }
+  if (!items || !items.length){ openEmptyDay(date); return; }
+  if (items.length === 1){ openDetail(date, items[0]); return; }
   openList(date, items);
 }
 
@@ -250,28 +255,18 @@ function openEmptyDay(date){
       <div style="display:flex;flex-direction:column;gap:10px">
         <button type="button" class="cal-create-btn" id="calCreateSession">
           <span class="cal-create-icon">◈</span>
-          <span>
-            <strong>Nueva sesión</strong>
-            <small>Entrenamiento o test con bloques</small>
-          </span>
+          <span><strong>Nueva sesión</strong><small>Entrenamiento o test con bloques</small></span>
         </button>
         <button type="button" class="cal-create-btn" id="calCreateComp">
           <span class="cal-create-icon">🏁</span>
-          <span>
-            <strong>Nueva competición</strong>
-            <small>Campeonato con pruebas</small>
-          </span>
+          <span><strong>Nueva competición</strong><small>Campeonato con pruebas</small></span>
         </button>
       </div>
     </div>
   `;
   drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
-  drawer.querySelector('#calCreateSession').addEventListener('click', () => {
-    openForm({ date: isoDate(date), mode: 'new' });
-  });
-  drawer.querySelector('#calCreateComp').addEventListener('click', () => {
-    openCompetitionForm({ date: isoDate(date), mode: 'new' });
-  });
+  drawer.querySelector('#calCreateSession').addEventListener('click', () => openForm({ date: isoDate(date), mode: 'new' }));
+  drawer.querySelector('#calCreateComp').addEventListener('click', () => openCompetitionForm({ date: isoDate(date), mode: 'new' }));
   mount(backdrop, drawer);
 }
 
@@ -315,10 +310,7 @@ function openDetail(date, s){
   const { backdrop, drawer } = makeShell();
   const blocks = s.blocks || [];
   const totalM = blocks.reduce((a,b)=>a+(+b[2]||0),0);
-
-  const linkedResults = s.kind === 'session'
-    ? (results || []).filter(r => r.sessionId === s.id)
-    : [];
+  const linkedResults = s.kind === 'session' ? (results || []).filter(r => r.sessionId === s.id) : [];
 
   let html = `
     <div class="cal-drawer-head">
@@ -369,29 +361,19 @@ function openDetail(date, s){
   drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
 
   drawer.querySelector('#calEdit').addEventListener('click', () => {
-    if (s.type === 'competition' && s.kind === 'session') {
-      openCompetitionForm({ date: isoDate(date), mode: 'edit', item: s });
-    } else {
-      openForm({ date: isoDate(date), mode: 'edit', item: s });
-    }
+    if (s.type === 'competition' && s.kind === 'session') openCompetitionForm({ date: isoDate(date), mode: 'edit', item: s });
+    else openForm({ date: isoDate(date), mode: 'edit', item: s });
   });
-
   drawer.querySelector('#calDup').addEventListener('click', () => {
-    if (s.type === 'competition' && s.kind === 'session') {
-      openCompetitionForm({ date: isoDate(date), mode: 'dup', item: s });
-    } else {
-      openForm({ date: isoDate(date), mode: 'dup', item: s });
-    }
+    if (s.type === 'competition' && s.kind === 'session') openCompetitionForm({ date: isoDate(date), mode: 'dup', item: s });
+    else openForm({ date: isoDate(date), mode: 'dup', item: s });
   });
 
   const regBtn = drawer.querySelector('#calRegister');
   if (regBtn) {
     regBtn.addEventListener('click', () => {
-      if (s.type === 'competition' && s.pruebas && s.pruebas.length && typeof CompetitionFlow !== 'undefined') {
-        CompetitionFlow.open(s);
-      } else {
-        RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
-      }
+      if (s.type === 'competition' && s.pruebas && s.pruebas.length && typeof CompetitionFlow !== 'undefined') CompetitionFlow.open(s);
+      else RF.open({ date: isoDate(date), sessionId: s.kind === 'session' ? s.id : null });
     });
   }
 
@@ -399,12 +381,7 @@ function openDetail(date, s){
   if (saveTplBtn) {
     saveTplBtn.addEventListener('click', () => {
       if (typeof saveSessionAsTemplate === 'function') {
-        saveSessionAsTemplate({
-          title: s.title,
-          type: s.type || 'training',
-          blocks: s.blocks || [],
-          notes: s.notes || ''
-        });
+        saveSessionAsTemplate({ title: s.title, type: s.type || 'training', blocks: s.blocks || [], notes: s.notes || '' });
       }
     });
   }
@@ -423,16 +400,14 @@ function openDetail(date, s){
         </div>
       `;
       row.querySelector('[data-edit]').addEventListener('click', (e) => {
-        e.stopPropagation();
-        closeDrawer();
+        e.stopPropagation(); closeDrawer();
         if (typeof RF !== 'undefined') RF.open({ resultId: r.id });
       });
       row.querySelector('[data-del]').addEventListener('click', (e) => {
         e.stopPropagation();
         if (!confirm('¿Eliminar este resultado?')) return;
         results = results.filter(x => x.id !== r.id);
-        persist();
-        closeDrawer();
+        persist(); closeDrawer();
         if (typeof renderCalendar === 'function') renderCalendar();
         if (typeof renderResultsTable === 'function') renderResultsTable();
       });
@@ -443,7 +418,7 @@ function openDetail(date, s){
   mount(backdrop, drawer);
 }
 
-/* ---------- Formulario de sesión (training / test) ---------- */
+/* ---------- Formulario de sesión ---------- */
 
 function openForm({ date, mode, item }){
   closeDrawer();
@@ -497,7 +472,6 @@ function openForm({ date, mode, item }){
   `;
 
   drawer.innerHTML = html;
-
   const blocksEl = drawer.querySelector('#calBlocks');
 
   function addBlockRow(b){
@@ -525,7 +499,7 @@ function openForm({ date, mode, item }){
     const title = (fd.get('title') || '').trim();
     const type = fd.get('type') || 'training';
     const notes = (fd.get('notes') || '').trim();
-    if (!title){ return; }
+    if (!title) return;
     const blocks = [...blocksEl.children].map(r => [
       r.querySelector('.blk-name').value.trim() || 'Bloque',
       r.querySelector('.blk-desc').value.trim(),
@@ -533,14 +507,7 @@ function openForm({ date, mode, item }){
     ]);
 
     if (isNew || isDup){
-      sessions.push({
-        id: newId(),
-        date: dateVal,
-        type,
-        title,
-        blocks,
-        notes
-      });
+      sessions.push({ id: newId(), date: dateVal, type, title, blocks, notes });
     } else {
       if (item.kind === 'session'){
         const s = sessions.find(x => x.id === item.id);
@@ -551,25 +518,17 @@ function openForm({ date, mode, item }){
         ov[item.w + '-' + item.d] = { t: title, p: blocks, type, notes };
       }
     }
-    persist();
-    closeDrawer();
-    renderCalendar();
+    persist(); closeDrawer(); renderCalendar();
   });
 
   const delBtn = drawer.querySelector('#calDelete');
   if (delBtn){
     delBtn.addEventListener('click', () => {
       if (!confirm('¿Eliminar esta sesión?')) return;
-      if (item.kind === 'session'){
-        sessions = sessions.filter(x => x.id !== item.id);
-      } else if (item.kind === 'override'){
-        ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });
-      } else if (item.kind === 'default'){
-        ov[item.w + '-' + item.d] = { hidden: true };
-      }
-      persist();
-      closeDrawer();
-      renderCalendar();
+      if (item.kind === 'session') sessions = sessions.filter(x => x.id !== item.id);
+      else if (item.kind === 'override') ov[item.key] = Object.assign({}, ov[item.key] || {}, { hidden: true });
+      else if (item.kind === 'default') ov[item.w + '-' + item.d] = { hidden: true };
+      persist(); closeDrawer(); renderCalendar();
     });
   }
 
@@ -577,10 +536,7 @@ function openForm({ date, mode, item }){
   if (restoreBtn && item.kind === 'override'){
     restoreBtn.addEventListener('click', () => {
       if (!confirm('¿Restaurar la sesión original del plan?')) return;
-      delete ov[item.key];
-      persist();
-      closeDrawer();
-      renderCalendar();
+      delete ov[item.key]; persist(); closeDrawer(); renderCalendar();
     });
   }
 
@@ -664,10 +620,7 @@ function openCompetitionForm({ date, mode, item }){
   }
   renderPruebas();
 
-  drawer.querySelector('#compAddPrueba').addEventListener('click', () => {
-    pruebas.push({ distance: 50, style: 'crol', start: 'ponton' });
-    renderPruebas();
-  });
+  drawer.querySelector('#compAddPrueba').addEventListener('click', () => { pruebas.push({ distance: 50, style: 'crol', start: 'ponton' }); renderPruebas(); });
   drawer.querySelector('.cal-drawer-close').addEventListener('click', closeDrawer);
   drawer.querySelector('#compCancel').addEventListener('click', closeDrawer);
 
@@ -681,50 +634,27 @@ function openCompetitionForm({ date, mode, item }){
     if (!name) return;
 
     if (isNew || isDup){
-      sessions.push({
-        id: newId(),
-        date: dateVal,
-        type: 'competition',
-        title: name,
-        competition: name,
-        poolLength,
-        pruebas: pruebas.slice(),
-        blocks: [],
-        notes
-      });
+      sessions.push({ id: newId(), date: dateVal, type: 'competition', title: name, competition: name, poolLength, pruebas: pruebas.slice(), blocks: [], notes });
     } else if (item && item.kind === 'session'){
       const s = sessions.find(x => x.id === item.id);
-      if (s){
-        s.date = dateVal;
-        s.title = name;
-        s.competition = name;
-        s.poolLength = poolLength;
-        s.pruebas = pruebas.slice();
-        s.notes = notes;
-      }
+      if (s){ s.date = dateVal; s.title = name; s.competition = name; s.poolLength = poolLength; s.pruebas = pruebas.slice(); s.notes = notes; }
     }
-    persist();
-    closeDrawer();
-    renderCalendar();
+    persist(); closeDrawer(); renderCalendar();
   });
 
   const delBtn = drawer.querySelector('#compDelete');
   if (delBtn){
     delBtn.addEventListener('click', () => {
       if (!confirm('¿Eliminar esta competición?')) return;
-      if (item && item.kind === 'session'){
-        sessions = sessions.filter(x => x.id !== item.id);
-      }
-      persist();
-      closeDrawer();
-      renderCalendar();
+      if (item && item.kind === 'session') sessions = sessions.filter(x => x.id !== item.id);
+      persist(); closeDrawer(); renderCalendar();
     });
   }
 
   mount(backdrop, drawer);
 }
 
-/* ---------- Shell del drawer ---------- */
+/* ---------- Shell ---------- */
 
 function makeShell(){
   const backdrop = document.createElement('div');
