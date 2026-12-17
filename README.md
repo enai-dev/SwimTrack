@@ -1,17 +1,3 @@
-# DOCUMENTACIÓN DE SWIMTRACK — v1.0
-
-Este archivo contiene toda la documentación del proyecto en un solo sitio:
-- README (para GitHub)
-- LICENSE (MIT)
-- CHANGELOG (historial de versiones)
-- INSTRUCCIONES (contexto técnico completo)
-
-Cada sección está marcada con `=== ARCHIVO: ... ===` para que puedas copiarla
-a su archivo correspondiente si quieres.
-
----
-
-=== ARCHIVO: README.md ===
 
 # 🏊‍♂️ SwimTrack
 
