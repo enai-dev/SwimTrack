@@ -67,9 +67,9 @@ jobs:
                   data = Path(name).read_text(encoding="utf-8")
               except (OSError, UnicodeError):
                   continue
-              piece = f"\\n\\n===== {name} =====\\n{data}"
+              piece = f"\n\n===== {name} =====\n{data}"
               if total + len(piece) > 65000:
-                  source_parts.append(f"\\n[Se omitieron archivos adicionales por límite de contexto; archivos revisados: {len(source_parts)}]")
+                  source_parts.append(f"\n[Se omitieron archivos adicionales por límite de contexto; archivos revisados: {len(source_parts)}]")
                   break
               source_parts.append(piece)
               total += len(piece)
@@ -150,13 +150,13 @@ jobs:
               raise SystemExit("El modelo devolvió un informe vacío.")
 
           header = (
-              f"# Revisión semanal de SwimTrack — {year}-W{week:02d}\\n\\n"
-              f"- Generado: {now.strftime('%Y-%m-%d %H:%M UTC')}\\n"
-              f"- Periodo: últimos 7 días\\n"
-              f"- Commits encontrados: {len([x for x in commits.splitlines() if x.strip()])}\\n"
-              f"- Modelo: recursive/flint-v1.1:free\\n\\n"
+              f"# Revisión semanal de SwimTrack — {year}-W{week:02d}\n\n"
+              f"- Generado: {now.strftime('%Y-%m-%d %H:%M UTC')}\n"
+              f"- Periodo: últimos 7 días\n"
+              f"- Commits encontrados: {len([x for x in commits.splitlines() if x.strip()])}\n"
+              f"- Modelo: recursive/flint-v1.1:free\n\n"
           )
-          report_path.write_text(header + report + "\\n", encoding="utf-8")
+          report_path.write_text(header + report + "\n", encoding="utf-8")
           print(f"Informe generado: {report_path}")
           PY
 
