@@ -145,9 +145,44 @@ jobs:
               detail = e.read().decode("utf-8", "replace")[:1500]
               raise SystemExit(f"OpenRouter devolvió HTTP {e.code}: {detail}")
 
-          report = result["choices"][0]["message"]["content"].strip()
+          # OpenRouter puede devolver content=null (por ejemplo, si el modelo
+          # termina con una llamada a herramienta) o contenido en bloques.
+          choices = result.get("choices") or []
+          if not choices:
+              raise SystemExit(
+                  "OpenRouter no devolvió ninguna opción. "
+                  f"Respuesta: {json.dumps(result, ensure_ascii=False)[:1200]}"
+              )
+
+          choice = choices[0] or {}
+          message = choice.get("message") or {}
+          content = message.get("content")
+
+          if isinstance(content, str):
+              report = content.strip()
+          elif isinstance(content, list):
+              # Algunos proveedores devuelven el texto como bloques.
+              report = "\\n".join(
+                  str(block.get("text", "")) if isinstance(block, dict) else str(block)
+                  for block in content
+              ).strip()
+          else:
+              report = ""
+
           if not report:
-              raise SystemExit("El modelo devolvió un informe vacío.")
+              finish_reason = choice.get("finish_reason", "desconocido")
+              tool_calls = message.get("tool_calls") or []
+              tool_names = [
+                  (call.get("function") or {}).get("name", "herramienta desconocida")
+                  for call in tool_calls
+              ]
+              raise SystemExit(
+                  "OpenRouter respondió, pero no devolvió texto para el informe. "
+                  f"finish_reason={finish_reason}; "
+                  f"tool_calls={tool_names or 'ninguna'}; "
+                  f"message_keys={list(message.keys())}. "
+                  "Revisa el modelo/proveedor configurado."
+              )
 
           header = (
               f"# Revisión semanal de SwimTrack — {year}-W{week:02d}\n\n"
