@@ -1,0 +1,173 @@
+name: Revisión semanal de SwimTrack
+
+on:
+  schedule:
+    # 18:00 UTC = 19:00 en la España peninsular durante el horario de invierno.
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Analizar SwimTrack con OpenRouter
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python <<'PY'
+          import os, subprocess, json, urllib.request, urllib.error
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          key = os.environ.get("OPENROUTER_API_KEY")
+          if not key:
+              raise SystemExit("Falta el secreto OPENROUTER_API_KEY en GitHub.")
+
+          def git(*args):
+              return subprocess.run(["git", *args], capture_output=True, text=True, check=False).stdout
+
+          now = datetime.now(timezone.utc)
+          year, week, _ = now.isocalendar()
+          report_dir = Path("reports/weekly")
+          report_dir.mkdir(parents=True, exist_ok=True)
+          report_path = report_dir / f"{year}-W{week:02d}.md"
+
+          commits = git("log", "--since=7 days ago", "--date=iso-strict",
+                        "--pretty=format:%h | %ad | %s", "--no-merges")
+          changes = git("log", "--since=7 days ago", "--no-ext-diff",
+                        "--format=commit %h%nFecha: %ad%nAsunto: %s",
+                        "--date=short", "--stat", "--patch", "--", 
+                        "*.js", "*.css", "*.html", "*.sql", "*.md", "*.webmanifest", "sw.js")
+          tracked = git("ls-files", "*.js", "*.css", "*.html", "*.sql", "*.md",
+                        "*.webmanifest", "sw.js").splitlines()
+
+          # Contexto actual del proyecto, acotado para no exceder el contexto del modelo.
+          source_parts, total = [], 0
+          for name in tracked:
+              try:
+                  data = Path(name).read_text(encoding="utf-8")
+              except (OSError, UnicodeError):
+                  continue
+              piece = f"\\n\\n===== {name} =====\\n{data}"
+              if total + len(piece) > 65000:
+                  source_parts.append(f"\\n[Se omitieron archivos adicionales por límite de contexto; archivos revisados: {len(source_parts)}]")
+                  break
+              source_parts.append(piece)
+              total += len(piece)
+
+          previous = sorted(report_dir.glob("*.md"))
+          previous_report = ""
+          for p in reversed(previous):
+              if p != report_path:
+                  previous_report = p.read_text(encoding="utf-8")[:12000]
+                  break
+
+          prompt = f"""Actúa como revisor técnico senior del proyecto SwimTrack. Escribe el informe en español, claro, exigente y práctico.
+
+          CONTEXTO DEL PROYECTO:
+          PWA de natación en HTML/CSS/JavaScript vanilla, Supabase (Auth, Database, Realtime), desplegada en Vercel. Lee la documentación y el código incluidos; no des por hecho que la documentación refleja exactamente el estado actual.
+
+          COMMITS DE LOS ÚLTIMOS 7 DÍAS:
+          {commits or "No hay commits en los últimos 7 días."}
+
+          CAMBIOS Y DIFFS:
+          {changes[:45000] or "No hay diffs disponibles para el periodo."}
+
+          CÓDIGO Y DOCUMENTACIÓN ACTUALES:
+          {"".join(source_parts)}
+
+          INFORME ANTERIOR (si existe):
+          {previous_report or "No existe informe anterior."}
+
+          Produce un informe Markdown con estas secciones:
+          1. Resumen ejecutivo de la semana.
+          2. Avances demostrables: completado, parcial y no verificable. Cita archivos/funciones concretos.
+          3. Auditoría técnica: arquitectura, calidad, duplicación, errores potenciales, manejo de estado, Supabase/RLS/Auth/Realtime, seguridad, rendimiento, accesibilidad y responsive. Distingue bugs confirmados de riesgos o hipótesis.
+          4. UX y producto: flujos, coherencia, puntos de fricción y funcionalidades pendientes.
+          5. Regresiones o deuda técnica detectada.
+          6. Comparación con el informe anterior: mejoras, asuntos sin resolver y prioridades que se repiten.
+          7. Plan recomendado para la próxima semana: máximo 5 tareas ordenadas por impacto, con motivo, dificultad (baja/media/alta), dependencias y criterio verificable de finalización.
+          8. Qué NO conviene hacer todavía.
+          9. Preguntas o comprobaciones manuales que el análisis estático no puede resolver.
+
+          REGLAS:
+          - Basa cada observación en el material proporcionado; cita rutas y nombres de funciones cuando sea posible.
+          - No inventes commits, pruebas ejecutadas, comportamiento en producción ni errores reproducidos.
+          - Si no hubo cambios, dilo claramente y realiza una revisión de estado sin fingir avances.
+          - No expongas secretos, tokens, claves ni datos personales. Si encuentras posibles secretos, indica solo el archivo y que deben revisarse, sin reproducir el valor.
+          - Sé específico y prioriza problemas reales frente a recomendaciones genéricas.
+          - No modifiques código, configuración, base de datos ni despliegues. Tu única salida es el informe.
+          """
+
+          payload = {
+              "model": "recursive/flint-v1.1:free",
+              "messages": [
+                  {"role": "system", "content": "Eres un auditor de software cuidadoso. No inventes hallazgos y respeta estrictamente el alcance de solo lectura."},
+                  {"role": "user", "content": prompt}
+              ],
+              "temperature": 0.2,
+              "max_tokens": 7000
+          }
+          req = urllib.request.Request(
+              "https://openrouter.ai/api/v1/chat/completions",
+              data=json.dumps(payload).encode(),
+              headers={
+                  "Authorization": f"Bearer {key}",
+                  "Content-Type": "application/json",
+                  "HTTP-Referer": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}",
+                  "X-Title": "SwimTrack Weekly Reviewer"
+              },
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=180) as response:
+                  result = json.loads(response.read())
+          except urllib.error.HTTPError as e:
+              detail = e.read().decode("utf-8", "replace")[:1500]
+              raise SystemExit(f"OpenRouter devolvió HTTP {e.code}: {detail}")
+
+          report = result["choices"][0]["message"]["content"].strip()
+          if not report:
+              raise SystemExit("El modelo devolvió un informe vacío.")
+
+          header = (
+              f"# Revisión semanal de SwimTrack — {year}-W{week:02d}\\n\\n"
+              f"- Generado: {now.strftime('%Y-%m-%d %H:%M UTC')}\\n"
+              f"- Periodo: últimos 7 días\\n"
+              f"- Commits encontrados: {len([x for x in commits.splitlines() if x.strip()])}\\n"
+              f"- Modelo: recursive/flint-v1.1:free\\n\\n"
+          )
+          report_path.write_text(header + report + "\\n", encoding="utf-8")
+          print(f"Informe generado: {report_path}")
+          PY
+
+      - name: Guardar informe en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/weekly/
+          if git diff --cached --quiet; then
+            echo "No hay cambios que guardar."
+          else
+            git commit -m "docs: revisión semanal de SwimTrack"
+            git push
+          fi
