@@ -98,7 +98,7 @@ jobs:
           INFORME ANTERIOR (si existe):
           {previous_report or "No existe informe anterior."}
 
-          Produce un informe Markdown con estas secciones:
+          Produce un informe Markdown conciso (máximo aproximado de 2500 palabras) con estas secciones:
           1. Resumen ejecutivo de la semana.
           2. Avances demostrables: completado, parcial y no verificable. Cita archivos/funciones concretos.
           3. Auditoría técnica: arquitectura, calidad, duplicación, errores potenciales, manejo de estado, Supabase/RLS/Auth/Realtime, seguridad, rendimiento, accesibilidad y responsive. Distingue bugs confirmados de riesgos o hipótesis.
@@ -119,13 +119,13 @@ jobs:
           """
 
           payload = {
-              "model": "recursive/flint-v1.1:free",
+              "model": "openrouter/free",
               "messages": [
                   {"role": "system", "content": "Eres un auditor de software cuidadoso. No inventes hallazgos y respeta estrictamente el alcance de solo lectura."},
                   {"role": "user", "content": prompt}
               ],
               "temperature": 0.2,
-              "max_tokens": 7000
+              "max_tokens": 10000
           }
           req = urllib.request.Request(
               "https://openrouter.ai/api/v1/chat/completions",
@@ -189,7 +189,7 @@ jobs:
               f"- Generado: {now.strftime('%Y-%m-%d %H:%M UTC')}\n"
               f"- Periodo: últimos 7 días\n"
               f"- Commits encontrados: {len([x for x in commits.splitlines() if x.strip()])}\n"
-              f"- Modelo: recursive/flint-v1.1:free\n\n"
+              f"- Modelo: openrouter/free (enrutamiento automático gratuito)\n\n"
           )
           report_path.write_text(header + report + "\n", encoding="utf-8")
           print(f"Informe generado: {report_path}")
